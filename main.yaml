@@ -1,0 +1,399 @@
+esphome:
+  name: ro-auto-refill
+  friendly_name: RO Auto Refill
+  on_boot:
+    - priority: 600
+      then:
+        # Internal XIAO ESP32-C6 RF switch (not on side headers):
+        # GPIO3 LOW enables RF switch; GPIO14 LOW selects onboard ceramic antenna
+        - output.turn_off: rf_switch_enable
+        - output.turn_off: rf_antenna_select
+    - priority: -100
+      then:
+        # Wait for Zigbee stack and first ADC sample, then sync initial state to HA
+        - delay: 8s
+        - binary_sensor.template.publish:
+            id: refill_lockout
+            state: OFF
+        - script.execute: sync_all_states
+        - script.execute: evaluate_refill_state
+
+esp32:
+  variant: esp32c6
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+
+logger:
+
+zigbee:
+  router: false
+
+# --- Internal State Variables ---
+globals:
+  - id: refill_cooldown_active
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+
+# --- Internal RF Switch, Onboard Heartbeat LED & Optional Status LEDs ---
+output:
+  - platform: gpio
+    id: rf_switch_enable
+    pin: GPIO3   # Internal only
+  - platform: gpio
+    id: rf_antenna_select
+    pin: GPIO14  # Internal only
+  - platform: gpio
+    id: onboard_user_led
+    pin:
+      number: GPIO15  # Internal yellow USER LED (active-low)
+      inverted: true
+  # Wire each optional external LED in series with a 220-330 ohm resistor to GND
+  - platform: gpio
+    id: led_refilling
+    pin: GPIO22  # D4 - Green/Blue LED (Refilling)
+  - platform: gpio
+    id: led_fault
+    pin: GPIO23  # D5 - Red LED (Solid = High Water or Leak Fault, Blinking = Timeout)
+
+# --- Heartbeat, Fast Local State Check & Periodic HA Sync ---
+interval:
+  # Every 5s: Blink onboard yellow LED and verify local valve state
+  - interval: 5s
+    then:
+      - output.turn_on: onboard_user_led
+      - delay: 100ms
+      - output.turn_off: onboard_user_led
+      - script.execute: evaluate_refill_state
+
+  # Every 60s: Force fresh sensor reads and re-transmit states to HA over Zigbee
+  - interval: 60s
+    then:
+      - script.execute: sync_all_states
+
+# --- Configurable Parameters (Exposed to Zigbee & Saved in Flash) ---
+number:
+  - platform: template
+    id: max_fill_timeout
+    name: "Max Fill Timeout"
+    unit_of_measurement: "s"
+    min_value: 30
+    max_value: 1800   # Up to 30 minutes
+    step: 30
+    initial_value: 600  # Default: 10 minutes
+    optimistic: true
+    restore_value: true
+    mode: box
+
+  - platform: template
+    id: refill_cooldown_minutes
+    name: "Refill Cooldown"
+    unit_of_measurement: "min"
+    min_value: 0
+    max_value: 720    # Up to 12 hours
+    step: 15
+    initial_value: 300  # Default: 5 hours
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: 'return x <= 0.0f;'
+            then:
+              - script.stop: start_refill_cooldown
+              - globals.set:
+                  id: refill_cooldown_active
+                  value: 'false'
+              - script.execute: evaluate_refill_state
+
+# --- Local Safety Timers, Cooldown, State Evaluation & Sync Scripts ---
+script:
+  # Forces a fresh ADC read and forces Zigbee to re-transmit current states to HA
+  - id: sync_all_states
+    mode: single
+    then:
+      - component.update: leak_sensor_voltage
+      - lambda: |-
+          bool leak = !std::isnan(id(leak_sensor_voltage).state) && (id(leak_sensor_voltage).state > 0.35f);
+          if (!leak) {
+            id(floor_leak_detected).invalidate_state();
+            id(floor_leak_detected).publish_state(false);
+          }
+          if (!id(refill_lockout).state) {
+            id(refill_lockout).invalidate_state();
+            id(refill_lockout).publish_state(false);
+          }
+          if (!id(tank_low_water).state) {
+            id(tank_low_water).invalidate_state();
+            id(tank_low_water).publish_state(false);
+          }
+          if (!id(tank_high_water).state) {
+            id(tank_high_water).invalidate_state();
+            id(tank_high_water).publish_state(false);
+          }
+          id(ro_valve).publish_state(id(ro_valve).state);
+
+  # Post-fill cooldown timer (pauses auto-refill while keeping safety sensors active)
+  - id: start_refill_cooldown
+    mode: restart
+    then:
+      - if:
+          condition:
+            lambda: 'return !std::isnan(id(refill_cooldown_minutes).state) && id(refill_cooldown_minutes).state > 0.0f;'
+          then:
+            - globals.set:
+                id: refill_cooldown_active
+                value: 'true'
+            - logger.log:
+                format: "Tank filled. Pausing auto-refill for %.0f minutes."
+                args: [ 'id(refill_cooldown_minutes).state' ]
+            - delay: !lambda |-
+                return (uint32_t)(id(refill_cooldown_minutes).state * 60000.0f);
+            - globals.set:
+                id: refill_cooldown_active
+                value: 'false'
+            - logger.log: "Refill cooldown finished. Resuming tank level checks."
+            - script.execute: evaluate_refill_state
+
+  # Evaluates current sensor states (handles boot, cooldown end, lockout reset, and missed edges)
+  - id: evaluate_refill_state
+    mode: single
+    then:
+      - if:
+          condition:
+            binary_sensor.is_on: floor_leak_detected
+          then:
+            - script.execute: trigger_leak_lockout
+          else:
+            - if:
+                condition:
+                  binary_sensor.is_on: tank_high_water
+                then:
+                  - script.execute: trigger_high_water_lockout
+                else:
+                  - if:
+                      condition:
+                        and:
+                          - binary_sensor.is_off: tank_low_water
+                          - switch.is_off: ro_valve
+                          - switch.is_on: auto_refill_enabled
+                          - binary_sensor.is_off: refill_lockout
+                          - lambda: 'return !id(refill_cooldown_active);'
+                      then:
+                        - switch.turn_on: ro_valve
+                  - if:
+                      condition:
+                        and:
+                          - binary_sensor.is_on: tank_low_water
+                          - switch.is_on: ro_valve
+                      then:
+                        - switch.turn_off: ro_valve
+
+  - id: max_fill_timer
+    mode: restart
+    then:
+      # Dynamically uses Max Fill Timeout (defaults to 300s if invalid)
+      - delay: !lambda |-
+          float secs = id(max_fill_timeout).state;
+          if (std::isnan(secs) || secs < 10.0f) secs = 300.0f;
+          return (uint32_t)(secs * 1000.0f);
+      - if:
+          condition:
+            switch.is_on: ro_valve
+          then:
+            - logger.log: "SAFETY TIMEOUT: Max fill time reached! Closing valve and locking out."
+            - switch.turn_off: ro_valve
+            - binary_sensor.template.publish:
+                id: refill_lockout
+                state: ON
+            - script.execute: blink_timeout_led
+
+  # 1st Level of Defense: High Tank Sensor Fault
+  - id: trigger_high_water_lockout
+    mode: single
+    then:
+      - if:
+          condition:
+            or:
+              - switch.is_on: ro_valve
+              - binary_sensor.is_off: refill_lockout
+          then:
+            - logger.log: "HIGH WATER FAULT (1st Defense): Closing valve and locking out!"
+            - switch.turn_off: ro_valve
+            - script.stop: blink_timeout_led
+            - output.turn_on: led_fault
+            - binary_sensor.template.publish:
+                id: refill_lockout
+                state: ON
+
+  # 2nd Level of Defense: Floor Leak Sensor Fault
+  - id: trigger_leak_lockout
+    mode: single
+    then:
+      - if:
+          condition:
+            or:
+              - switch.is_on: ro_valve
+              - binary_sensor.is_off: refill_lockout
+          then:
+            - logger.log: "LEAK DETECTED (2nd Defense): Closing valve and locking out!"
+            - switch.turn_off: ro_valve
+            - script.stop: blink_timeout_led
+            - output.turn_on: led_fault
+            - binary_sensor.template.publish:
+                id: refill_lockout
+                state: ON
+
+  - id: blink_timeout_led
+    mode: restart
+    then:
+      - while:
+          condition:
+            binary_sensor.is_on: refill_lockout
+          then:
+            - output.turn_on: led_fault
+            - delay: 300ms
+            - output.turn_off: led_fault
+            - delay: 300ms
+
+# --- Sensors ---
+binary_sensor:
+  # Low Tank XKC-Y25-V via Adafruit 757 B1 -> A1 (D1 / GPIO1)
+  # ON (Wet) = Stop Filling & Start Cooldown | OFF (Dry) = Start Filling (if not in cooldown)
+  - platform: gpio
+    id: tank_low_water
+    name: "Tank Low Water"
+    pin:
+      number: GPIO1
+      mode: INPUT
+    filters:
+      - delayed_on_off: 2s
+    on_press:
+      then:
+        - switch.turn_off: ro_valve
+    on_release:
+      then:
+        - script.execute: evaluate_refill_state
+
+  # High Tank XKC-Y25-V via Adafruit 757 B2 -> A2 (D2 / GPIO2)
+  # 1st Level of Defense: ON (Wet) = Fault -> Disconnect Valve & Lockout
+  - platform: gpio
+    id: tank_high_water
+    name: "Tank High Water"
+    device_class: problem
+    pin:
+      number: GPIO2
+      mode: INPUT
+    filters:
+      - delayed_on_off: 1s
+    on_press:
+      then:
+        - script.execute: trigger_high_water_lockout
+
+  # Bottom Red Water Sensor (D0 / GPIO0 analog threshold)
+  # 2nd Level of Defense: ON (Wet) = Fault -> Disconnect Valve & Lockout
+  - platform: template
+    id: floor_leak_detected
+    name: "Floor Leak Detected"
+    device_class: moisture
+    lambda: |-
+      // Tune 0.35V after testing with drops of your pure RO water
+      return !std::isnan(id(leak_sensor_voltage).state) && (id(leak_sensor_voltage).state > 0.35f);
+    filters:
+      - delayed_on: 500ms
+    on_press:
+      then:
+        - script.execute: trigger_leak_lockout
+
+  # Latched Fault State (stays ON until manually cleared)
+  - platform: template
+    id: refill_lockout
+    name: "Refill Lockout Fault"
+    device_class: problem
+
+sensor:
+  # Raw voltage from the bottom red leak sensor for calibration
+  - platform: adc
+    id: leak_sensor_voltage
+    name: "Leak Sensor Voltage"
+    pin: GPIO0
+    attenuation: 12db
+    update_interval: 2s
+
+  # Keep-alive heartbeat to Home Assistant over Zigbee (updates every 60s)
+  - platform: uptime
+    id: device_uptime
+    name: "RO Refill Uptime"
+    type: seconds
+    update_interval: 60s
+
+# --- Controls ---
+switch:
+  # 12V RO Solenoid Valve via Songle SRD-05VDC-SL-C (H-trigger) or NOYITO MOSFET (D3 / GPIO21)
+  - platform: gpio
+    id: ro_valve
+    name: "RO Solenoid Valve"
+    pin: GPIO21
+    restore_mode: ALWAYS_OFF
+    on_turn_on:
+      then:
+        - if:
+            condition:
+              or:
+                - binary_sensor.is_on: floor_leak_detected
+                - binary_sensor.is_on: refill_lockout
+                - binary_sensor.is_on: tank_high_water
+            then:
+              - logger.log: "Blocked valve open: high water fault, leak, or lockout active."
+              - switch.turn_off: ro_valve
+            else:
+              - output.turn_on: led_refilling
+              - script.execute: max_fill_timer
+    on_turn_off:
+      then:
+        - output.turn_off: led_refilling
+        - script.stop: max_fill_timer
+        # Start the post-fill cooldown if the valve closed normally at the Low sensor
+        - if:
+            condition:
+              and:
+                - binary_sensor.is_on: tank_low_water
+                - binary_sensor.is_off: refill_lockout
+            then:
+              - script.execute: start_refill_cooldown
+
+  # Master Auto-Refill Toggle & Remote Emergency Stop in Home Assistant
+  - platform: template
+    id: auto_refill_enabled
+    name: "Auto Refill Enabled"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_off_action:
+      - logger.log: "AUTO REFILL DISABLED: Closing valve and clearing any active cooldown."
+      - script.stop: start_refill_cooldown
+      - globals.set:
+          id: refill_cooldown_active
+          value: 'false'
+      - switch.turn_off: ro_valve
+    turn_on_action:
+      - script.execute: evaluate_refill_state
+
+  # Momentary Reset Switch to clear a High-Water, Leak, or Timeout Lockout
+  - platform: template
+    id: reset_lockout
+    name: "Reset Fault Lockout"
+    turn_on_action:
+      - script.stop: blink_timeout_led
+      - script.stop: start_refill_cooldown
+      - globals.set:
+          id: refill_cooldown_active
+          value: 'false'
+      - output.turn_off: led_fault
+      - binary_sensor.template.publish:
+          id: refill_lockout
+          state: OFF
+      - switch.turn_off: reset_lockout
+      - script.execute: evaluate_refill_state

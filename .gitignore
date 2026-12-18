@@ -1,0 +1,9 @@
+# ESPHome build output and local secrets
+.esphome/
+secrets.yaml
+
+# Captured device logs
+logs/
+
+# macOS
+.DS_Store

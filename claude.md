@@ -32,6 +32,8 @@ An automated, fail-safe Reverse Osmosis (RO) water delivery system built around 
 
 All negative (`GND`) rails (3.3V, 5V, and 12V) share a **common ground**.
 
+Full wiring: [`schematics/ro-auto-refill.svg`](schematics/ro-auto-refill.svg) (printable: `.pdf`). Edit `schematics/ro-auto-refill.kicad_sch` in KiCad, never the exports.
+
 | XIAO Pin | GPIO | Connected Component | Notes |
 | :--- | :--- | :--- | :--- |
 | **Internal** | `GPIO3` | RF Switch Enable | Software-only (LOW = enabled) |
@@ -89,6 +91,7 @@ The control logic has automated tests in `simulations/`. They run the real scrip
 3. **When the structure of `main.yaml` changes** (pins, platforms, entity IDs, section comments), update `simulations/make_sim.py`. It rewrites `main.yaml` by matching text, so renames can break it.
 4. **Raise the firmware version** (`project: version:` in `main.yaml`) for every change that will be flashed, and describe it at the top of `CHANGELOG.md`. Always name the version when discussing a log or a bug.
 5. **Update this file** when behaviour, defaults, or entities change.
+6. **When a pin or wire changes**, update `schematics/ro-auto-refill.kicad_sch`, raise its `rev`, and run `schematics/export.sh`. It checks for unconnected pins, not whether the pins match `main.yaml`, so compare those by hand.
 
 Rules that past bugs taught us:
 

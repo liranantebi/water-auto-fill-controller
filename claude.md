@@ -36,6 +36,7 @@ All negative (`GND`) rails (3.3V, 5V, and 12V) share a **common ground**.
 | :--- | :--- | :--- | :--- |
 | **Internal** | `GPIO3` | RF Switch Enable | Software-only (LOW = enabled) |
 | **Internal** | `GPIO14` | Ceramic Antenna Select | Software-only (LOW = onboard ceramic) |
+| **Internal** | `GPIO9` | Onboard `BOOT` button | Hold 5s to clear a lockout (never hold while powering up) |
 | **Internal** | `GPIO15` | Onboard Yellow `USER` LED | Pulses every 5s as a visual heartbeat |
 | **D0** | `GPIO0` | Floor Leak Sensor (`S`) | Powered by `3V3`; read via 12dB ADC |
 | **D1** | `GPIO1` | Low Tank XKC-Y25-V | Via Adafruit 757 (`B1 → A1`) |
@@ -60,7 +61,7 @@ All negative (`GND`) rails (3.3V, 5V, and 12V) share a **common ground**.
 * **2nd Level — Floor Leak Sensor (`Floor Leak Detected`):** Monitors analog voltage on `GPIO0` (default threshold `> 0.35 V`, tunable for pure RO water). Any leak immediately closes the valve and latches `Refill Lockout Fault` (solid Red LED).
 * **3rd Level — Max Fill Timeout (`Max Fill Timeout`):** Configurable safety timer (default **10 min / 600 s**). If the valve stays open too long, it forces the valve closed and latches lockout (blinking Red LED).
 
-*(All latched faults require manually toggling **Reset Fault Lockout** in Home Assistant to resume automatic refilling. A latched fault is saved in flash and survives reboots and power cuts.)*
+*(All latched faults require manually toggling **Reset Fault Lockout** in Home Assistant, or holding the onboard **BOOT** button for 5 seconds, to resume automatic refilling. A latched fault is saved in flash and survives reboots and power cuts.)*
 
 ### Boot & Zigbee Sync
 
@@ -83,7 +84,7 @@ Rules that past bugs taught us:
 
 * Never call `publish_state()` or `invalidate_state()` on a sensor to refresh Home Assistant. The tank sensors only publish when their pin changes, so a forced value hides the real one. Use `zigbee.report`.
 * Closing the valve runs `script.stop: max_fill_timer`. Inside that script, closing the valve must be the last step, or the lockout after it never happens.
-* Never clear `refill_lockout` or `fault_code` anywhere except `Reset Fault Lockout`.
+* Never clear `refill_lockout` or `fault_code` anywhere except `Reset Fault Lockout` (the BOOT button calls that same switch).
 
 ---
 

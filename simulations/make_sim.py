@@ -20,6 +20,8 @@ outs="output:\n"+"".join(f"  - platform: template\n    id: {o}\n    type: binary
 s=s[:a]+outs+"\n"+s[b:]
 # edge-driven tank pins -> template sensors fed on change only, like interrupt mode
 s=re.sub(r"  - platform: gpio\n    id: (tank_\w+)\n(.*?)    pin:\n      number: GPIO\d\n      mode: INPUT\n",r"  - platform: template\n    id: \1\n\2",s,flags=re.S)
+HAS_BUTTON="id: boot_button" in s  # firmware 1.2.0 and later
+s=re.sub(r"(    id: boot_button\n    internal: true\n)    pin:\n(?:      .*\n)+",r"\1",s).replace("  - platform: gpio\n    id: boot_button","  - platform: template\n    id: boot_button")
 s=re.sub(r"  - platform: adc\n(.*?)    pin: GPIO0\n    attenuation: 12db\n",r"  - platform: template\n\1    lambda: 'return sim_volt();'\n",s,flags=re.S)
 s=re.sub(r"  - platform: gpio\n    id: ro_valve\n(.*?)    pin: GPIO21\n",r"  - platform: template\n    id: ro_valve\n\1    optimistic: true\n",s,flags=re.S)
 s=s.replace("interval:\n","""interval:
@@ -40,4 +42,5 @@ s=s.replace("interval:\n","""interval:
           if (id(ro_valve).state!=v) { v=id(ro_valve).state; ESP_LOGI("SIM","valve=%s", v?"OPEN":"closed"); }
           if (id(refill_lockout).state!=k) { k=id(refill_lockout).state; ESP_LOGI("SIM","lockout=%s", k?"ON":"off"); }
 """,1)
+if HAS_BUTTON: s=s.replace('          if (sim().cmd!=c) { c=sim().cmd;\n','          if (sim().cmd!=c) { c=sim().cmd; id(boot_button).publish_state(c=="hold");\n',1)
 open(dst,"w").write(s)

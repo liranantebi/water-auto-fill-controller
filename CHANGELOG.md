@@ -5,6 +5,10 @@ Firmware before 1.1.1 does not print a version, so identify it by its `compiled 
 
 Numbering: last digit = fix or no behaviour change, middle = new or changed behaviour, first = major redesign.
 
+## 1.2.0 - not flashed yet
+
+* Hold the onboard BOOT button for 5 s to clear a lockout without Home Assistant. Ignored when there is no fault.
+
 ## 1.1.1 - not flashed yet
 
 * Adds the firmware version. Same control logic as 1.1.0.

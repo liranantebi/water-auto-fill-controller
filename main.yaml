@@ -5,7 +5,7 @@ esphome:
   # Raise it for every flashed change and add an entry to CHANGELOG.md (max 15 characters).
   project:
     name: "diy.ro-auto-refill"
-    version: "1.1.1"
+    version: "1.2.0"
   on_boot:
     - priority: 600
       then:
@@ -386,6 +386,38 @@ binary_sensor:
     name: "Refill Lockout Fault"
     report: force
     device_class: problem
+
+  # Onboard BOOT button: hold 5s to clear a lockout without Home Assistant (local only, not sent
+  # over Zigbee). Ignored when no fault is latched, so it cannot skip the cooldown and start a fill.
+  # Do not hold it while powering up: that puts the chip in flashing mode.
+  - platform: gpio
+    id: boot_button
+    internal: true
+    pin:
+      number: GPIO9
+      mode: INPUT_PULLUP
+      inverted: true
+      ignore_strapping_warning: true
+    filters:
+      - delayed_on: 5s
+    on_press:
+      then:
+        - if:
+            condition:
+              lambda: 'return id(fault_code) != 0;'
+            then:
+              - logger.log: "BOOT button held: clearing fault lockout."
+              - switch.turn_on: reset_lockout
+              # Confirm with 5 quick blinks of the onboard yellow LED
+              - repeat:
+                  count: 5
+                  then:
+                    - output.turn_on: onboard_user_led
+                    - delay: 100ms
+                    - output.turn_off: onboard_user_led
+                    - delay: 100ms
+            else:
+              - logger.log: "BOOT button held: no fault to clear."
 
 sensor:
   # Raw voltage from the bottom red leak sensor for calibration

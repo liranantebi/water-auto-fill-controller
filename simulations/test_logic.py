@@ -27,6 +27,10 @@ SCENARIOS = {
     "timeout": [(45, [(0, "0 0 0 0 t30")]), (10, [(0, DRY)])],
     "reset_clears": [(5, [(0, LEAK)]), (12, [(0, DRY), (4, "0 0 0 0 reset")]), (6, [(0, DRY)])],
     "reset_still_wet": [(16, [(0, LEAK), (5, "0 0 0.6 0 reset")])],
+    "button_hold": [(14, [(0, LEAK), (4, DRY), (5, "0 0 0 0 hold"), (12, DRY)]), (5, [(0, DRY)])],
+    "button_short": [(14, [(0, LEAK), (4, DRY), (5, "0 0 0 0 hold"), (9, DRY)])],
+    "button_still_wet": [(14, [(0, LEAK), (4, "0 0 0.6 0 hold")])],
+    "button_no_fault": [(22, [(0, DRY), (5, LOW_WET), (9, DRY), (13, "0 0 0 0 hold")])],
     "manual_at_boot": [(1, [(0, "0 0 0 0 valve")])],
     "manual_in_fault": [(10, [(0, LEAK), (5, "0 0 0.6 0 valve")])],
     "emergency_stop": [(14, [(0, DRY), (5, "0 0 0 0 disable")]), (12, [(0, DRY), (8, "0 0 0 0 enable")])],
@@ -123,6 +127,24 @@ class Logic(unittest.TestCase):
     def test_reset_with_leak_present_locks_again(self):
         self.assertEqual(self.opened("reset_still_wet"), [])
         self.assertEqual(self.at("reset_still_wet", 16, "lockout"), "ON")
+
+    # --- BOOT button (hold 5 s)
+    def test_button_hold_clears_fault_for_good(self):
+        self.assertEqual(self.at("button_hold", 9.5, "lockout"), "ON", "cleared too early")
+        first = self.opened("button_hold")
+        self.assertTrue(first and 10 <= first[0] < 11, f"opened at {first}, expected about 10s")
+        self.assertTrue(self.opened("button_hold", boot=1))
+
+    def test_button_short_press_ignored(self):
+        self.assertEqual(self.opened("button_short"), [])
+        self.assertEqual(self.at("button_short", 14, "lockout"), "ON")
+
+    def test_button_with_leak_present_locks_again(self):
+        self.assertEqual(self.opened("button_still_wet"), [])
+        self.assertEqual(self.at("button_still_wet", 14, "lockout"), "ON")
+
+    def test_button_without_fault_does_not_skip_cooldown(self):
+        self.assertEqual(self.opened("button_no_fault", after=8), [])
 
     # --- Manual valve and emergency stop
     def test_manual_valve_blocked_until_boot_check(self):

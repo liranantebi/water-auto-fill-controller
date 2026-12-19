@@ -1,7 +1,8 @@
 """Replay the scenarios in real time (~70 s) against both builds. Called by run.sh.
 
 Input line: "<low> <high> <leak volts> <joined> <command>"
-Commands: reset, valve, enable, disable, cool0, t30 (Max Fill Timeout = 30 s)
+Commands: reset, valve, enable, disable, cool0, t30 (Max Fill Timeout = 30 s),
+hold (BOOT button held until the next command)
 """
 import subprocess,time,os,re,shutil,threading,sys
 S=sys.argv[1] if __name__=='__main__' else os.environ['SIM_BUILD']

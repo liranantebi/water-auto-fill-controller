@@ -1,57 +1,73 @@
-simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_full_boot/in.t' mode='w' encoding='UTF-8'>
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_normal_fill/in.t' mode='w' encoding='UTF-8'>
   open(inp+".t","w").write(x); os.replace(inp+".t",inp)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_normal_fill/in.t' mode='w' encoding='UTF-8'>
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_high_fault/in.t' mode='w' encoding='UTF-8'>
   open(inp+".t","w").write(x); os.replace(inp+".t",inp)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_leak_midfill/in.t' mode='w' encoding='UTF-8'>
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_high_reboot/in.t' mode='w' encoding='UTF-8'>
   open(inp+".t","w").write(x); os.replace(inp+".t",inp)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_not_joined/in.t' mode='w' encoding='UTF-8'>
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_full_boot/in.t' mode='w' encoding='UTF-8'>
   open(inp+".t","w").write(x); os.replace(inp+".t",inp)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_dry_boot/in.t' mode='w' encoding='UTF-8'>
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_dry_boot/in.t' mode='w' encoding='UTF-8'>
   open(inp+".t","w").write(x); os.replace(inp+".t",inp)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_high_reboot/in.t' mode='w' encoding='UTF-8'>
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_leak_reboot/in.t' mode='w' encoding='UTF-8'>
   open(inp+".t","w").write(x); os.replace(inp+".t",inp)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_high_before_60s_sync/in.t' mode='w' encoding='UTF-8'>
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_button_hold/in.t' mode='w' encoding='UTF-8'>
   open(inp+".t","w").write(x); os.replace(inp+".t",inp)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_timeout/in.t' mode='w' encoding='UTF-8'>
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_timeout/in.t' mode='w' encoding='UTF-8'>
   open(inp+".t","w").write(x); os.replace(inp+".t",inp)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_high_fault/in.t' mode='w' encoding='UTF-8'>
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_leak_midfill/in.t' mode='w' encoding='UTF-8'>
   open(inp+".t","w").write(x); os.replace(inp+".t",inp)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_reset_clears/in.t' mode='w' encoding='UTF-8'>
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_no_cooldown/in.t' mode='w' encoding='UTF-8'>
   open(inp+".t","w").write(x); os.replace(inp+".t",inp)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_leak_reboot/in.t' mode='w' encoding='UTF-8'>
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_manual_in_fault/in.t' mode='w' encoding='UTF-8'>
   open(inp+".t","w").write(x); os.replace(inp+".t",inp)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_reset_still_wet/in.t' mode='w' encoding='UTF-8'>
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_high_before_boot_sync/in.t' mode='w' encoding='UTF-8'>
   open(inp+".t","w").write(x); os.replace(inp+".t",inp)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_no_cooldown/in.t' mode='w' encoding='UTF-8'>
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_manual_at_boot/in.t' mode='w' encoding='UTF-8'>
   open(inp+".t","w").write(x); os.replace(inp+".t",inp)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_high_before_boot_sync/in.t' mode='w' encoding='UTF-8'>
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_emergency_stop/in.t' mode='w' encoding='UTF-8'>
   open(inp+".t","w").write(x); os.replace(inp+".t",inp)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_joined/in.t' mode='w' encoding='UTF-8'>
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_button_still_wet/in.t' mode='w' encoding='UTF-8'>
   open(inp+".t","w").write(x); os.replace(inp+".t",inp)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_emergency_stop/in.t' mode='w' encoding='UTF-8'>
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_joined/in.t' mode='w' encoding='UTF-8'>
   open(inp+".t","w").write(x); os.replace(inp+".t",inp)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_manual_in_fault/in.t' mode='w' encoding='UTF-8'>
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_button_short/in.t' mode='w' encoding='UTF-8'>
   open(inp+".t","w").write(x); os.replace(inp+".t",inp)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_manual_at_boot/in.t' mode='w' encoding='UTF-8'>
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_reset_clears/in.t' mode='w' encoding='UTF-8'>
   open(inp+".t","w").write(x); os.replace(inp+".t",inp)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_reset_still_wet/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_not_joined/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_button_no_fault/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:14: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_new_test_high_before_60s_sync/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_button_hold_clears_fault_for_good (test_logic.Logic) ... ok
+test_button_short_press_ignored (test_logic.Logic) ... ok
+test_button_with_leak_present_locks_again (test_logic.Logic) ... ok
+test_button_without_fault_does_not_skip_cooldown (test_logic.Logic) ... ok
 test_cooldown_blocks_refill (test_logic.Logic) ... ok
 test_cooldown_zero_refills (test_logic.Logic) ... ok
 test_dry_tank_fills_after_boot (test_logic.Logic) ... ok
@@ -73,6 +89,6 @@ test_timeout_survives_reboot_and_blinks (test_logic.Logic) ... ok
 test_changelog_matches_firmware_version (test_logic.Version) ... ok
 
 ----------------------------------------------------------------------
-Ran 19 tests in 70.026s
+Ran 23 tests in 70.053s
 
 OK

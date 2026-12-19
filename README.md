@@ -55,7 +55,7 @@ Open the [printable PDF](schematics/ro-auto-refill.pdf) or the [KiCad source](sc
 | D5 | GPIO23 | Red LED (optional) |
 | D8 | GPIO19 | Reset button to GND (optional) |
 
-* Manufacturer documents: [XIAO ESP32-C6 pinout](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/) and [XKC-Y25-V sensor](http://www.sz-xkc.com).
+* Manufacturer documents: [XIAO ESP32-C6 pinout](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/) and [XKC-Y25-V sensor](https://www.sz-xkc.com).
 * All grounds are connected together.
 * Wire the valve to the relay's normally open (NO) contact.
 * Mount the diode at the valve, with its silver stripe towards +12 V.

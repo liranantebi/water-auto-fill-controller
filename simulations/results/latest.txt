@@ -1,0 +1,169 @@
+## A new: bench, floating leak pin 0.6V, not joined
+     0.0s led_refilling=off
+     0.0s valve=closed
+     0.0s lockout=off
+     1.9s LEAK DETECTED (2nd Defense): Closing valve and locking out!
+     1.9s led_fault=on
+     1.9s lockout=ON
+     2.0s Boot check: low=DRY high=DRY leak=WET (0.60 V) saved fault=2
+## A old: bench, floating leak pin 0.6V, not joined
+     0.0s led_refilling=off
+     0.0s valve=closed
+     0.0s lockout=off
+     0.7s LEAK DETECTED (2nd Defense): Closing valve and locking out!
+     0.7s led_fault=on
+     0.7s lockout=ON
+     8.0s LEAK DETECTED (2nd Defense): Closing valve and locking out!
+## B new: high trips at 6s, killed 3.5s later, level drops below High, reboot
+     0.0s led_refilling=off
+     0.0s valve=closed
+     0.0s lockout=off
+     2.0s Boot check: low=DRY high=DRY leak=DRY (0.00 V) saved fault=0
+     2.0s led_refilling=on
+     2.0s valve=OPEN
+     7.0s HIGH WATER FAULT (1st Defense): Closing valve and locking out!
+     7.0s led_refilling=off
+     7.0s led_fault=on
+     7.0s valve=closed
+     7.0s lockout=ON
+   --- REBOOT, tank high now dry, low dry ---
+     0.0s led_refilling=off
+     0.0s Fault 1 was latched before reboot: staying locked out until reset.
+     0.0s led_fault=on
+     0.0s valve=closed
+     0.0s lockout=ON
+     2.0s Boot check: low=DRY high=DRY leak=DRY (0.00 V) saved fault=1
+## B old: high trips at 6s, killed 3.5s later, level drops below High, reboot
+     0.0s led_refilling=off
+     0.0s valve=closed
+     0.0s lockout=off
+     1.0s led_refilling=on
+     1.0s valve=OPEN
+     7.0s HIGH WATER FAULT (1st Defense): Closing valve and locking out!
+     7.0s led_refilling=off
+     7.0s led_fault=on
+     7.0s valve=closed
+     7.0s lockout=ON
+     8.0s HIGH WATER FAULT (1st Defense): Closing valve and locking out!
+   --- REBOOT, tank high now dry, low dry ---
+     0.0s led_refilling=off
+     0.0s valve=closed
+     0.0s lockout=off
+     0.8s led_refilling=on
+     0.8s valve=OPEN
+## C new: water reaches High 0.5s before a sync (t=59.5)
+     0.0s led_refilling=off
+     0.0s valve=closed
+     0.0s lockout=off
+     2.0s Boot check: low=DRY high=DRY leak=DRY (0.00 V) saved fault=0
+     2.0s led_refilling=on
+     2.0s valve=OPEN
+     3.3s SIM zigbee.report
+    60.5s HIGH WATER FAULT (1st Defense): Closing valve and locking out!
+    60.5s led_refilling=off
+    60.5s led_fault=on
+    60.5s valve=closed
+    60.5s lockout=ON
+    63.3s SIM zigbee.report
+## C old: water reaches High 0.5s before a sync (t=7.5)
+     0.0s led_refilling=off
+     0.0s valve=closed
+     0.0s lockout=off
+     1.6s led_refilling=on
+     1.6s valve=OPEN
+## D new: saved fault, then Reset
+     0.0s led_refilling=off
+     0.0s valve=closed
+     0.0s lockout=off
+     2.0s Boot check: low=DRY high=DRY leak=WET (0.60 V) saved fault=0
+     2.0s LEAK DETECTED (2nd Defense): Closing valve and locking out!
+     2.0s led_fault=on
+     2.0s lockout=ON
+   --- REBOOT, leak dry ---
+     0.0s led_refilling=off
+     0.0s Fault 2 was latched before reboot: staying locked out until reset.
+     0.0s led_fault=on
+     0.0s valve=closed
+     0.0s lockout=ON
+     2.0s Boot check: low=DRY high=DRY leak=DRY (0.00 V) saved fault=2
+     8.0s led_fault=off
+     8.0s led_refilling=on
+     8.0s valve=OPEN
+     8.0s lockout=off
+   --- REBOOT after reset ---
+     0.0s led_refilling=off
+     0.0s valve=closed
+     0.0s lockout=off
+     2.0s Boot check: low=DRY high=DRY leak=DRY (0.00 V) saved fault=0
+     2.0s led_refilling=on
+     2.0s valve=OPEN
+## E new: normal fill, low wet at 12s
+     0.0s led_refilling=off
+     0.0s valve=closed
+     0.0s lockout=off
+     2.0s Boot check: low=DRY high=DRY leak=DRY (0.00 V) saved fault=0
+     2.0s led_refilling=on
+     2.0s valve=OPEN
+    14.0s led_refilling=off
+    14.0s Tank filled. Pausing auto-refill for 300 minutes.
+    14.0s valve=closed
+## E old: normal fill, low wet at 12s
+     0.0s led_refilling=off
+     0.0s valve=closed
+     0.0s lockout=off
+     0.1s led_refilling=on
+     0.1s valve=OPEN
+    14.0s led_refilling=off
+    14.0s Tank filled. Pausing auto-refill for 300 minutes.
+    14.0s valve=closed
+## F new: manual valve right at boot, high wet
+     0.0s led_refilling=off
+     0.0s Blocked valve open: high water, leak, lockout, or boot check not finished.
+     0.0s led_refilling=off
+     0.0s valve=closed
+     0.0s lockout=off
+     2.0s Boot check: low=DRY high=WET leak=DRY (0.00 V) saved fault=0
+     2.0s HIGH WATER FAULT (1st Defense): Closing valve and locking out!
+     2.0s led_fault=on
+     2.0s lockout=ON
+## G new: 30s timeout, then reboot
+     0.0s led_refilling=off
+     0.0s valve=closed
+     0.0s lockout=off
+     2.0s Boot check: low=DRY high=DRY leak=DRY (0.00 V) saved fault=0
+     2.0s led_refilling=on
+     2.0s valve=OPEN
+    32.0s SAFETY TIMEOUT: Max fill time reached! Closing valve and locking out.
+    32.0s led_refilling=off
+    32.0s valve=closed
+    32.0s lockout=ON
+   --- REBOOT ---
+     0.0s led_refilling=off
+     0.0s Fault 3 was latched before reboot: staying locked out until reset.
+     0.0s valve=closed
+     0.0s lockout=ON
+     2.0s Boot check: low=DRY high=DRY leak=DRY (0.00 V) saved fault=3
+     3.0s led_refilling=on
+     3.0s valve=OPEN
+     3.0s lockout=off
+## G old: 30s timeout
+     0.0s led_refilling=off
+     0.0s valve=closed
+     0.0s lockout=off
+     2.0s led_refilling=on
+     2.0s valve=OPEN
+    32.0s SAFETY TIMEOUT: Max fill time reached! Closing valve and locking out.
+    32.0s led_refilling=off
+    32.0s valve=closed
+    32.0s led_refilling=on
+    32.0s valve=OPEN
+## H new: emergency stop
+     0.0s led_refilling=off
+     0.0s valve=closed
+     0.0s lockout=off
+     2.0s Boot check: low=DRY high=DRY leak=DRY (0.00 V) saved fault=0
+     2.0s led_refilling=on
+     2.0s valve=OPEN
+     5.0s AUTO REFILL DISABLED: Closing valve and clearing any active cooldown.
+     5.0s led_refilling=off
+     5.0s valve=closed

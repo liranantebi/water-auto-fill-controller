@@ -60,7 +60,30 @@ All negative (`GND`) rails (3.3V, 5V, and 12V) share a **common ground**.
 * **2nd Level — Floor Leak Sensor (`Floor Leak Detected`):** Monitors analog voltage on `GPIO0` (default threshold `> 0.35 V`, tunable for pure RO water). Any leak immediately closes the valve and latches `Refill Lockout Fault` (solid Red LED).
 * **3rd Level — Max Fill Timeout (`Max Fill Timeout`):** Configurable safety timer (default **10 min / 600 s**). If the valve stays open too long, it forces the valve closed and latches lockout (blinking Red LED).
 
-*(All latched faults require manually toggling **Reset Fault Lockout** in Home Assistant to resume automatic refilling.)*
+*(All latched faults require manually toggling **Reset Fault Lockout** in Home Assistant to resume automatic refilling. A latched fault is saved in flash and survives reboots and power cuts.)*
+
+### Boot & Zigbee Sync
+
+* **Boot:** Restores any latched fault, then keeps the valve blocked until all three sensors have delivered a real reading, then acts on those readings. Boot never clears a fault.
+* **Sync:** On joining and every 60 s, current states are re-sent to Home Assistant with `zigbee.report`. Nothing is sent while the device is not joined.
+
+---
+
+## Changing the Firmware (read before editing `main.yaml`)
+
+The control logic has automated tests in `simulations/`. They run the real scripts from `main.yaml` on a computer with faked pins and radio. See `simulations/README.md`.
+
+1. **After every change to `main.yaml`**, run `cd simulations && ESPHOME=/path/to/esphome ./run.sh` (about 2 minutes, needs ESPHome; use the version that Home Assistant builds with, currently 2026.12.1). All tests must pass. Also run `esphome compile main.yaml`, because the simulation does not cover pins or Zigbee.
+2. **When behaviour changes, update `simulations/test_logic.py` in the same change:** add or adjust a test for it. For a bug fix, add a test that fails without the fix. Never loosen a safety test just to make it pass.
+3. **When the structure of `main.yaml` changes** (pins, platforms, entity IDs, section comments), update `simulations/make_sim.py`. It rewrites `main.yaml` by matching text, so renames can break it.
+4. **Raise the firmware version** (`project: version:` in `main.yaml`) for every change that will be flashed, and describe it at the top of `CHANGELOG.md`. Always name the version when discussing a log or a bug.
+5. **Update this file** when behaviour, defaults, or entities change.
+
+Rules that past bugs taught us:
+
+* Never call `publish_state()` or `invalidate_state()` on a sensor to refresh Home Assistant. The tank sensors only publish when their pin changes, so a forced value hides the real one. Use `zigbee.report`.
+* Closing the valve runs `script.stop: max_fill_timer`. Inside that script, closing the valve must be the last step, or the lockout after it never happens.
+* Never clear `refill_lockout` or `fault_code` anywhere except `Reset Fault Lockout`.
 
 ---
 

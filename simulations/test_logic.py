@@ -1,0 +1,148 @@
+"""Pass/fail tests for the control logic in main.yaml. Run with ./run.sh
+
+Scenarios run in real time, all at once (~75 s). Each is a list of boots:
+(duration, [(time, "<low> <high> <leak volts> <joined> <command>"), ...])
+Ending a boot kills the process, like a crash or power cut. Saved values are kept.
+"""
+import os
+import re
+import threading
+import unittest
+
+from run_scenarios import run
+
+V = os.environ.get("SIM_VARIANT", "new")
+DRY, LOW_WET, HIGH_WET = "0 0 0 0 -", "1 0 0 0 -", "1 1 0 0 -"
+LEAK = "0 0 0.6 0 -"
+
+SCENARIOS = {
+    "dry_boot": [(5, [(0, DRY)])],
+    "full_boot": [(9, [(0, LOW_WET)])],
+    "normal_fill": [(24, [(0, DRY), (6, LOW_WET), (10, DRY)])],
+    "no_cooldown": [(20, [(0, "0 0 0 0 cool0"), (6, LOW_WET), (10, DRY)])],
+    "high_fault": [(14, [(0, DRY), (5, "0 1 0 0 -"), (8, DRY)])],
+    "high_reboot": [(9, [(0, DRY), (4, "0 1 0 0 -")]), (12, [(0, DRY)])],
+    "leak_midfill": [(14, [(0, DRY), (5, LEAK), (10, DRY)])],
+    "leak_reboot": [(5, [(0, LEAK)]), (12, [(0, DRY)])],
+    "timeout": [(45, [(0, "0 0 0 0 t30")]), (10, [(0, DRY)])],
+    "reset_clears": [(5, [(0, LEAK)]), (12, [(0, DRY), (4, "0 0 0 0 reset")]), (6, [(0, DRY)])],
+    "reset_still_wet": [(16, [(0, LEAK), (5, "0 0 0.6 0 reset")])],
+    "manual_at_boot": [(1, [(0, "0 0 0 0 valve")])],
+    "manual_in_fault": [(10, [(0, LEAK), (5, "0 0 0.6 0 valve")])],
+    "emergency_stop": [(14, [(0, DRY), (5, "0 0 0 0 disable")]), (12, [(0, DRY), (8, "0 0 0 0 enable")])],
+    "high_before_boot_sync": [(16, [(0, "0 0 0 1 -"), (7.5, "0 1 0 1 -")])],
+    "high_before_60s_sync": [(70, [(0, "0 0 0 1 -"), (59.5, "0 1 0 1 -")])],
+    "joined": [(65, [(0, "0 0 0 1 -")])],
+    "not_joined": [(65, [(0, DRY)])],
+}
+LOGS = {}
+
+
+def setUpModule():
+    def play(name, boots):
+        LOGS[name] = [
+            [(float(m[1]), m[2]) for m in (re.match(r"\s*([\d.]+)s (.*)", x) for x in
+             run(V, steps, dur, "test_" + name, fresh=(i == 0))) if m]
+            for i, (dur, steps) in enumerate(boots)]
+    threads = [threading.Thread(target=play, args=x) for x in SCENARIOS.items()]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+
+
+class Version(unittest.TestCase):
+    def test_changelog_matches_firmware_version(self):
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+        with open(os.path.join(root, "main.yaml")) as f:
+            version = re.search(r'^    version: "([^"]+)"', f.read(), re.M)[1]
+        with open(os.path.join(root, "CHANGELOG.md")) as f:
+            newest = re.search(r"^## (\S+)", f.read(), re.M)[1]
+        self.assertEqual(version, newest, "add the new version at the top of CHANGELOG.md")
+        self.assertLessEqual(len(version), 15, "Zigbee cuts the version at 15 characters")
+
+
+class Logic(unittest.TestCase):
+    def at(self, name, t, what, boot=0):
+        """Last known value of 'valve' / 'lockout' / 'led_fault' at time t."""
+        seen = [m.split("=")[1] for ts, m in LOGS[name][boot] if ts <= t and m.startswith(what + "=")]
+        self.assertTrue(seen, f"no '{what}' event before {t}s: {LOGS[name][boot]}")
+        return seen[-1]
+
+    def opened(self, name, boot=0, after=0.0):
+        return [ts for ts, m in LOGS[name][boot] if m == "valve=OPEN" and ts >= after]
+
+    # --- Normal operation
+    def test_dry_tank_fills_after_boot(self):
+        self.assertEqual(self.at("dry_boot", 5, "valve"), "OPEN")
+
+    def test_full_tank_does_not_fill(self):
+        self.assertEqual(self.opened("full_boot"), [])
+
+    def test_low_wet_stops_fill_without_fault(self):
+        self.assertEqual(self.at("normal_fill", 9, "valve"), "closed")
+        self.assertEqual(self.at("normal_fill", 9, "lockout"), "off")
+
+    def test_cooldown_blocks_refill(self):
+        self.assertEqual(self.opened("normal_fill", after=8), [])
+
+    def test_cooldown_zero_refills(self):
+        self.assertTrue(self.opened("no_cooldown", after=10))
+
+    # --- Faults close the valve and stay latched
+    def test_high_water_latches_after_water_drops(self):
+        self.assertEqual(self.at("high_fault", 7, "valve"), "closed")
+        self.assertEqual(self.opened("high_fault", after=6), [])
+        self.assertEqual(self.at("high_fault", 14, "lockout"), "ON")
+
+    def test_leak_closes_valve_and_latches(self):
+        self.assertEqual(self.at("leak_midfill", 9, "valve"), "closed")
+        self.assertEqual(self.opened("leak_midfill", after=8), [])
+        self.assertEqual(self.at("leak_midfill", 14, "lockout"), "ON")
+
+    def test_timeout_latches(self):
+        self.assertEqual(len(self.opened("timeout")), 1, "valve reopened after the timeout")
+        self.assertEqual(self.at("timeout", 45, "lockout"), "ON")
+
+    # --- A reboot must not clear a fault
+    def test_high_fault_survives_reboot(self):
+        self.assertEqual(self.opened("high_reboot", boot=1), [])
+        self.assertEqual(self.at("high_reboot", 12, "lockout", 1), "ON")
+
+    def test_leak_fault_survives_reboot(self):
+        self.assertEqual(self.opened("leak_reboot", boot=1), [])
+
+    def test_timeout_survives_reboot_and_blinks(self):
+        self.assertEqual(self.opened("timeout", boot=1), [])
+        self.assertGreater(sum(m.startswith("led_fault=") for _, m in LOGS["timeout"][1]), 6)
+
+    # --- Reset
+    def test_reset_resumes_and_stays_cleared(self):
+        self.assertGreaterEqual(self.opened("reset_clears", boot=1)[0], 4, "filled before Reset")
+        self.assertLess(self.opened("reset_clears", boot=1, after=4)[0], 5, "Reset should act at once")
+        self.assertTrue(self.opened("reset_clears", boot=2))
+
+    def test_reset_with_leak_present_locks_again(self):
+        self.assertEqual(self.opened("reset_still_wet"), [])
+        self.assertEqual(self.at("reset_still_wet", 16, "lockout"), "ON")
+
+    # --- Manual valve and emergency stop
+    def test_manual_valve_blocked_until_boot_check(self):
+        self.assertEqual(self.opened("manual_at_boot"), [])
+
+    def test_manual_valve_blocked_in_fault(self):
+        self.assertEqual(self.opened("manual_in_fault"), [])
+
+    def test_emergency_stop_survives_reboot(self):
+        self.assertEqual(self.at("emergency_stop", 14, "valve"), "closed")
+        self.assertEqual(self.opened("emergency_stop", after=5), [])
+        first = self.opened("emergency_stop", boot=1)
+        self.assertTrue(first and 8 <= first[0] < 9, f"opened at {first}, enabled at 8s")
+
+    # --- Sync with Home Assistant
+    def test_sync_never_hides_high_water(self):
+        self.assertEqual(self.at("high_before_boot_sync", 16, "valve"), "closed")
+        self.assertEqual(self.at("high_before_60s_sync", 70, "valve"), "closed")
+
+    def test_reports_only_when_joined(self):
+        reports = lambda n: [m for _, m in LOGS[n][0] if "zigbee.report" in m]
+        self.assertTrue(reports("joined"))
+        self.assertEqual(reports("not_joined"), [])

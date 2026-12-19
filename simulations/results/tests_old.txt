@@ -1,0 +1,195 @@
+simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_old_test_normal_fill/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_old_test_dry_boot/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_old_test_high_reboot/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_old_test_high_before_boot_sync/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_old_test_leak_midfill/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_old_test_full_boot/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_old_test_leak_reboot/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_old_test_high_fault/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_old_test_reset_clears/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_old_test_high_before_60s_sync/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_old_test_not_joined/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_old_test_emergency_stop/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_old_test_joined/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_old_test_reset_still_wet/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_old_test_manual_in_fault/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_old_test_timeout/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_old_test_no_cooldown/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+simulations/run_scenarios.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='simulations/.esphome/pref_old_test_manual_at_boot/in.t' mode='w' encoding='UTF-8'>
+  open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_cooldown_blocks_refill (test_logic.Logic) ... ok
+test_cooldown_zero_refills (test_logic.Logic) ... ok
+test_dry_tank_fills_after_boot (test_logic.Logic) ... ok
+test_emergency_stop_survives_reboot (test_logic.Logic) ... FAIL
+test_full_tank_does_not_fill (test_logic.Logic) ... FAIL
+test_high_fault_survives_reboot (test_logic.Logic) ... FAIL
+test_high_water_latches_after_water_drops (test_logic.Logic) ... ok
+test_leak_closes_valve_and_latches (test_logic.Logic) ... ok
+test_leak_fault_survives_reboot (test_logic.Logic) ... FAIL
+test_low_wet_stops_fill_without_fault (test_logic.Logic) ... ok
+test_manual_valve_blocked_in_fault (test_logic.Logic) ... ok
+test_manual_valve_blocked_until_boot_check (test_logic.Logic) ... FAIL
+test_reports_only_when_joined (test_logic.Logic) ... FAIL
+test_reset_resumes_and_stays_cleared (test_logic.Logic) ... FAIL
+test_reset_with_leak_present_locks_again (test_logic.Logic) ... ok
+test_sync_never_hides_high_water (test_logic.Logic) ... FAIL
+test_timeout_latches (test_logic.Logic) ... FAIL
+test_timeout_survives_reboot_and_blinks (test_logic.Logic) ... FAIL
+
+======================================================================
+FAIL: test_emergency_stop_survives_reboot (test_logic.Logic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "simulations/test_logic.py", line 127, in test_emergency_stop_survives_reboot
+    self.assertTrue(first and 8 <= first[0] < 9, f"opened at {first}, enabled at 8s")
+AssertionError: False is not true : opened at [1.4], enabled at 8s
+
+======================================================================
+FAIL: test_full_tank_does_not_fill (test_logic.Logic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "simulations/test_logic.py", line 67, in test_full_tank_does_not_fill
+    self.assertEqual(self.opened("full_boot"), [])
+AssertionError: Lists differ: [0.9] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+0.9
+
+- [0.9]
++ []
+
+======================================================================
+FAIL: test_high_fault_survives_reboot (test_logic.Logic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "simulations/test_logic.py", line 96, in test_high_fault_survives_reboot
+    self.assertEqual(self.opened("high_reboot", boot=1), [])
+AssertionError: Lists differ: [0.5] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+0.5
+
+- [0.5]
++ []
+
+======================================================================
+FAIL: test_leak_fault_survives_reboot (test_logic.Logic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "simulations/test_logic.py", line 100, in test_leak_fault_survives_reboot
+    self.assertEqual(self.opened("leak_reboot", boot=1), [])
+AssertionError: Lists differ: [2.0] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+2.0
+
+- [2.0]
++ []
+
+======================================================================
+FAIL: test_manual_valve_blocked_until_boot_check (test_logic.Logic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "simulations/test_logic.py", line 118, in test_manual_valve_blocked_until_boot_check
+    self.assertEqual(self.opened("manual_at_boot"), [])
+AssertionError: Lists differ: [0.1] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+0.1
+
+- [0.1]
++ []
+
+======================================================================
+FAIL: test_reports_only_when_joined (test_logic.Logic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "simulations/test_logic.py", line 136, in test_reports_only_when_joined
+    self.assertTrue(reports("joined"))
+AssertionError: [] is not true
+
+======================================================================
+FAIL: test_reset_resumes_and_stays_cleared (test_logic.Logic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "simulations/test_logic.py", line 108, in test_reset_resumes_and_stays_cleared
+    self.assertGreaterEqual(self.opened("reset_clears", boot=1)[0], 4, "filled before Reset")
+AssertionError: 2.5 not greater than or equal to 4 : filled before Reset
+
+======================================================================
+FAIL: test_sync_never_hides_high_water (test_logic.Logic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "simulations/test_logic.py", line 131, in test_sync_never_hides_high_water
+    self.assertEqual(self.at("high_before_boot_sync", 16, "valve"), "closed")
+AssertionError: 'OPEN' != 'closed'
+- OPEN
++ closed
+
+
+======================================================================
+FAIL: test_timeout_latches (test_logic.Logic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "simulations/test_logic.py", line 91, in test_timeout_latches
+    self.assertEqual(len(self.opened("timeout")), 1, "valve reopened after the timeout")
+AssertionError: 2 != 1 : valve reopened after the timeout
+
+======================================================================
+FAIL: test_timeout_survives_reboot_and_blinks (test_logic.Logic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "simulations/test_logic.py", line 103, in test_timeout_survives_reboot_and_blinks
+    self.assertEqual(self.opened("timeout", boot=1), [])
+AssertionError: Lists differ: [1.5] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+1.5
+
+- [1.5]
++ []
+
+----------------------------------------------------------------------
+Ran 18 tests in 70.031s
+
+FAILED (failures=10)

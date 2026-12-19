@@ -4,6 +4,7 @@ secrets.yaml
 
 # Captured device logs
 logs/
+past_conv/
 
 # macOS
 .DS_Store

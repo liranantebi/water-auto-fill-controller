@@ -11,7 +11,8 @@ def run(v,steps,dur,pref,fresh=True,boot_wait=False):
     if fresh: shutil.rmtree(d,ignore_errors=True)
     os.makedirs(d,exist_ok=True); inp=f"{d}/in"
     def w(x):
-        open(inp+".t","w").write(x); os.replace(inp+".t",inp)
+        with open(inp+".t","w") as f: f.write(x)
+        os.replace(inp+".t",inp)
     w(steps[0][1]); out=[]
     p=subprocess.Popen([f"{S}/sim_{v}/.esphome/build/sim{v}/.pioenvs/sim{v}/program"],env={**os.environ,"SIM_IN":inp,"ESPHOME_PREFDIR":d,**({"SIM_BOOT_WAIT":"1"} if boot_wait else {})},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     t0=time.time()

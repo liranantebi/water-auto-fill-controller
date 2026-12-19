@@ -1,8 +1,10 @@
 # Water Auto-Fill Controller
 
-Keeps a humidifier topped up with water automatically, without opening or modifying it. It works with normal tap water or with filtered water, such as reverse osmosis (RO).
+A Zigbee water refill controller for humidifiers, built with [ESPHome](https://esphome.io) on an ESP32-C6 for Home Assistant.
 
-A Seeed Studio XIAO ESP32-C6 running [ESPHome](https://esphome.io) reads two level sensors through the plastic tank wall, opens a 12 V valve when the tank is low, and closes it when the tank is full. It connects to Home Assistant over Zigbee, but all control and safety logic runs on the board, so it keeps working if Home Assistant or the network is down.
+It keeps the tank topped up automatically, without opening or modifying the humidifier. It works with normal tap water or with filtered water, such as reverse osmosis (RO).
+
+The board, a Seeed Studio XIAO ESP32-C6, reads two level sensors through the plastic tank wall, opens a 12 V valve when the tank is low, and closes it when the tank is full. It connects to Home Assistant over Zigbee, but all control and safety logic runs on the board, so it keeps working if Home Assistant or the network is down.
 
 > [!WARNING]
 > **Build and use this at your own risk.** This DIY project connects a water line to an unattended valve, and a mistake or a failed part can flood your home. Read the [disclaimer](#disclaimer) first.

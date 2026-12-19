@@ -1,9 +1,20 @@
 # Firmware Versions
 
-The running version is in the boot log: `Project diy.ro-auto-refill version X.Y.Z`.
+The running version is in the boot log: `Project diy.water-auto-fill version X.Y.Z`
+(`diy.ro-auto-refill` before 1.3.2).
 Firmware before 1.1.1 does not print a version, so identify it by its `compiled on` time.
 
 Numbering: last digit = fix or no behaviour change, middle = new or changed behaviour, first = major redesign.
+
+## 1.3.2 - not flashed yet
+
+* Renamed, because the controller is not limited to RO water. Same control logic as 1.3.1.
+* Device `ro-auto-refill` is now `water-auto-fill`, `RO Solenoid Valve` is now `Solenoid Valve` and
+  `RO Refill Uptime` is now `Uptime`. Saved settings, a latched fault and the boot count are kept.
+* The Zigbee model name changes too, so Home Assistant may need the device to be paired again. Check
+  automations and dashboards that use the old names.
+* The running 1.3.1 still answers to its old network name, so the first wireless update needs
+  `esphome run main.yaml --device ro-auto-refill.local`.
 
 ## 1.3.1 - flashed 2026-12-18
 

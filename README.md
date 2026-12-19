@@ -81,7 +81,7 @@ You need ESPHome (tested with 2026.12.1) and a Zigbee network in Home Assistant.
 
 4. Put your Zigbee network in pairing mode. The board joins by itself.
 
-The firmware still uses its original names, so the device appears as `RO Auto Refill`. This does not limit it to RO water.
+The device appears as `Water Auto Fill`.
 
 ## Before you connect water
 
@@ -100,7 +100,7 @@ The firmware still uses its original names, so the device appears as `RO Auto Re
 | `Refill Cooldown` | Pause after a fill, 0–720 min |
 | `Reset Fault Lockout` | Clears a lockout |
 | `Maintenance Mode` | Pauses refilling and turns Wi-Fi on. See [Maintenance Mode](#maintenance-mode) |
-| `RO Solenoid Valve` | Manual valve control, for testing |
+| `Solenoid Valve` | Manual valve control, for testing |
 
 **Sensors**
 
@@ -111,7 +111,7 @@ The firmware still uses its original names, so the device appears as `RO Auto Re
 | `Refill Lockout Fault` | On while locked out |
 | `Fault Code` | 0 none, 1 high water, 2 floor leak, 3 fill timeout |
 | `Last Fill Duration` | Seconds the valve was open last time |
-| `Last Reset Reason`, `Boot Count`, `RO Refill Uptime` | Diagnostics |
+| `Last Reset Reason`, `Boot Count`, `Uptime` | Diagnostics |
 
 The red LED is solid after a high water or leak fault, and blinks after a fill timeout.
 

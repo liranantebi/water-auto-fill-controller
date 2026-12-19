@@ -9,7 +9,8 @@ src,dst,name=sys.argv[1:4]; s=open(src).read()
 MAINT="id: maintenance_mode" in s  # firmware 1.3.0 and later
 def cut(s,start,end):
     a=s.index(start); b=s.index(end,a); return s[:a]+s[b:]
-s=s.replace("  name: ro-auto-refill\n",f"  name: {name}\n  includes: [sim.h]\n",1)
+s,n=re.subn(r"(?m)^  name: (?:water-auto-fill|ro-auto-refill)\n",f"  name: {name}\n  includes: [sim.h]\n",s,count=1)  # ro-auto-refill: before 1.3.2
+assert n==1,"node name not found in main.yaml"
 # The Zigbee join filter needs the real radio: leave it out
 if "    - priority: 200\n" in s: s=cut(s,"    # Right after Zigbee has started","    - priority: -100\n")
 # The 30 s wait after boot is skipped, except in scenarios that ask for it (SIM_BOOT_WAIT)

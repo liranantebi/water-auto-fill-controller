@@ -100,7 +100,7 @@ class Network(unittest.TestCase):
             self.assertRegex(self.block(name), r"(?m)^  reboot_timeout: 0s", name)
 
     def test_safe_mode_holds_the_valve_pin_low(self):
-        pin = re.search(r'name: "RO Solenoid Valve"\n.*\n    pin: GPIO(\d+)', self.yaml)[1]
+        pin = re.search(r'name: "Solenoid Valve"\n.*\n    pin: GPIO(\d+)', self.yaml)[1]
         safe = self.block("safe_mode")
         self.assertIn(f"gpio_set_level(GPIO_NUM_{pin}, 0)", safe)
         self.assertIn(f"gpio_set_direction(GPIO_NUM_{pin}, GPIO_MODE_OUTPUT)", safe)

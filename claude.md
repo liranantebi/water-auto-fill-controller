@@ -54,7 +54,7 @@ Full wiring: [`schematics/water-auto-fill-controller.svg`](schematics/water-auto
 
 ### Normal Operation & Anti-Short-Cycling
 
-1. **Start Fill:** When `Tank Low Water` goes `OFF` (dry), `Auto Refill Enabled` is `ON`, no fault is active, and no cooldown is running, the controller opens `RO Solenoid Valve`.
+1. **Start Fill:** When `Tank Low Water` goes `OFF` (dry), `Auto Refill Enabled` is `ON`, no fault is active, and no cooldown is running, the controller opens `Solenoid Valve`.
 2. **Stop Fill:** When `Tank Low Water` turns `ON` (wet) for 2 seconds, the valve closes.
 3. **Post-Fill Cooldown:** After a normal fill completes, automatic refilling pauses for a configurable **Refill Cooldown** (default **5 hours / 300 min**). This prevents nighttime relay chatter and (with RO water) reduces membrane TDS creep while keeping all safety sensors active 24/7.
 
@@ -94,7 +94,7 @@ The control logic has automated tests in `simulations/`. They run the real scrip
 5. **Update this file** when behaviour, defaults, or entities change.
 6. **When a pin or wire changes**, update `schematics/water-auto-fill-controller.kicad_sch`, raise its `rev`, and run `schematics/export.sh`. It checks for unconnected pins, not whether the pins match `main.yaml`, so compare those by hand.
 
-The project was renamed from "RO Auto-Refill". The firmware keeps its old names (`ro-auto-refill`, `RO Solenoid Valve`, `RO Refill Uptime`), because the installed device and Home Assistant use them.
+The project was called "RO Auto-Refill" before firmware 1.3.2, so older logs and commits use `ro-auto-refill`, `RO Solenoid Valve` and `RO Refill Uptime`. The internal ID `ro_valve` is unchanged: the tests share it with the old firmware.
 
 Rules that past bugs taught us:
 
@@ -118,7 +118,7 @@ Rules that past bugs taught us:
 * **`Refill Cooldown`:** Configurable post-fill wait timer (`0–720 min`, saved in flash; set to `0` to disable for testing).
 * **`Reset Fault Lockout`:** Momentary switch to clear a latched High-water, Leak, or Timeout fault.
 * **`Maintenance Mode`:** Closes the valve, blocks refills and turns Wi-Fi on for logs and wireless updates. Turns itself off after 15 min.
-* **`RO Solenoid Valve`:** Manual valve switch for bench testing and debugging (still protected by local safety guards).
+* **`Solenoid Valve`:** Manual valve switch for bench testing and debugging (still protected by local safety guards).
 
 ### Sensors
 
@@ -129,7 +129,7 @@ Rules that past bugs taught us:
 * **`Last Reset Reason`**: 1 power on · 3 software (update) · 4 crash · 5/6/7 watchdog · 9 brownout · 11 USB
 * **`Boot Count`**: boots since the flash was last erased; a fast rise means a reboot loop
 * **`Last Fill Duration`**: seconds the valve was open last time; use it to set `Max Fill Timeout`
-* **`RO Refill Uptime`** (60-second Zigbee keep-alive heartbeat)
+* **`Uptime`** (60-second Zigbee keep-alive heartbeat)
 
 ---
 

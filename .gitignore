@@ -17,3 +17,6 @@ __pycache__/
 *.lck
 *-backups/
 fp-info-cache
+
+# Manufacturer documents, not ours to redistribute
+resource/

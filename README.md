@@ -55,6 +55,7 @@ Open the [printable PDF](schematics/ro-auto-refill.pdf) or the [KiCad source](sc
 | D5 | GPIO23 | Red LED (optional) |
 | D8 | GPIO19 | Reset button to GND (optional) |
 
+* Manufacturer documents: [XIAO ESP32-C6 pinout](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/) and [XKC-Y25-V sensor](http://www.sz-xkc.com).
 * All grounds are connected together.
 * Wire the valve to the relay's normally open (NO) contact.
 * Mount the diode at the valve, with its silver stripe towards +12 V.
@@ -132,7 +133,6 @@ They do not cover wiring, the relay, Zigbee or Wi-Fi. See [simulations/README.md
 | [`main.yaml`](main.yaml) | ESPHome firmware |
 | [`schematics/`](schematics) | KiCad schematic and exports |
 | [`simulations/`](simulations) | Control logic tests |
-| [`resource/`](resource) | Sensor datasheet and board pinout, from their manufacturers |
 | [`CHANGELOG.md`](CHANGELOG.md) | Firmware versions |
 | [`claude.md`](claude.md) | Detailed design notes and rules for changing the firmware |
 
@@ -144,4 +144,4 @@ If you build, install or use it, you do so entirely on your own responsibility. 
 
 ## License
 
-[MIT](LICENSE), except the files in `resource/`, which belong to their manufacturers.
+[MIT](LICENSE)

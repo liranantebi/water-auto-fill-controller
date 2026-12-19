@@ -5,7 +5,7 @@ esphome:
   # Raise it for every flashed change and add an entry to CHANGELOG.md (max 15 characters).
   project:
     name: "diy.ro-auto-refill"
-    version: "1.3.0"
+    version: "1.3.1"
   on_boot:
     - priority: 600
       then:
@@ -13,6 +13,45 @@ esphome:
         # GPIO3 LOW enables RF switch; GPIO14 LOW selects onboard ceramic antenna
         - output.turn_off: rf_switch_enable
         - output.turn_off: rf_antenna_select
+    # Right after Zigbee has started: stop a failed join attempt from restarting the chip.
+    # A join that fails halfway ends with a "leave", which ESPHome treats as a factory reset and reboots
+    # (about every 13s until joined). This filter drops that one signal, so ESPHome just tries again.
+    # Removing the device in Home Assistant still resets and restarts it as before.
+    - priority: 200
+      then:
+        - lambda: |-
+            static const auto keep_trying = [](const ezb_app_signal_t *signal) -> bool {
+              static bool joining = false;  // First join of a new or removed device is running
+              const void *params = ezb_app_signal_get_params(signal);
+              switch (ezb_app_signal_get_type(signal)) {
+                case EZB_BDB_SIGNAL_DEVICE_FIRST_START:
+                case EZB_BDB_SIGNAL_DEVICE_REBOOT:
+                  joining = ezb_bdb_is_factory_new();
+                  break;
+                case EZB_BDB_SIGNAL_STEERING:
+                  if (*(const ezb_bdb_comm_status_t *) params == EZB_BDB_STATUS_SUCCESS) joining = false;
+                  break;
+                case EZB_ZDO_SIGNAL_LEAVE:
+                  if (joining && ((const ezb_zdo_signal_leave_params_t *) params)->leave_type == EZB_ZDO_LEAVE_TYPE_RESET) {
+                    ESP_LOGW("main", "Zigbee join attempt failed, trying again without a restart.");
+                    return true;  // Handled: ESPHome does not see it
+                  }
+                  break;
+                default:
+                  break;
+              }
+              return false;  // Pass on to ESPHome
+            };
+            // Handlers run in the order they were added, so ESPHome's must be added again after this one
+            if (id(zb).is_failed() || !esp_zigbee_lock_acquire(pdMS_TO_TICKS(1000))) {
+              ESP_LOGE("main", "Zigbee join filter not installed.");
+              return;
+            }
+            ezb_app_signal_remove_handler(zigbee::ZigbeeComponent::app_signal_handler);
+            const bool added = ezb_app_signal_add_handler(keep_trying) == EZB_ERR_NONE;
+            const bool restored = ezb_app_signal_add_handler(zigbee::ZigbeeComponent::app_signal_handler) == EZB_ERR_NONE;
+            esp_zigbee_lock_release();
+            if (!added || !restored) ESP_LOGE("main", "Zigbee join filter not installed correctly.");
     - priority: -100
       then:
         # Diagnostics: count this boot and send why the chip restarted
@@ -38,10 +77,13 @@ esphome:
               - 'id(floor_leak_detected).state ? "WET" : "DRY"'
               - 'id(leak_sensor_voltage).state'
               - 'id(fault_code)'
+        # 3) Keep the valve closed for the first 30s. Each restart also restarts Max Fill Timeout, so a
+        #    device that keeps restarting could otherwise fill without limit.
+        - delay: 30s
         - globals.set:
             id: sensors_ready
             value: 'true'
-        # 3) Act on what the sensors say now
+        # 4) Act on what the sensors say now
         - script.execute: evaluate_refill_state
 
 esp32:
@@ -107,7 +149,7 @@ globals:
     type: bool
     restore_value: no
     initial_value: 'false'
-  # False from boot until all sensors have delivered a real reading (valve blocked meanwhile)
+  # False from boot until all sensors have delivered a real reading and 30s have passed (valve blocked meanwhile)
   - id: sensors_ready
     type: bool
     restore_value: no
@@ -409,6 +451,8 @@ script:
             - delay: 300ms
 
 # --- Sensors ---
+# trigger_on_initial_state: without it the first reading after a boot never reaches Home Assistant.
+# Keep it off for the two buttons: a shorted button must not clear a fault at boot.
 binary_sensor:
   # Low Tank XKC-Y25-V via Adafruit 757 B1 -> A1 (D1 / GPIO1)
   # ON (Wet) = Stop Filling & Start Cooldown | OFF (Dry) = Start Filling (if not in cooldown)
@@ -416,6 +460,7 @@ binary_sensor:
     id: tank_low_water
     name: "Tank Low Water"
     report: force
+    trigger_on_initial_state: true
     pin:
       number: GPIO1
       mode: INPUT
@@ -434,6 +479,7 @@ binary_sensor:
     id: tank_high_water
     name: "Tank High Water"
     report: force
+    trigger_on_initial_state: true
     device_class: problem
     pin:
       number: GPIO2
@@ -450,6 +496,7 @@ binary_sensor:
     id: floor_leak_detected
     name: "Floor Leak Detected"
     report: force
+    trigger_on_initial_state: true
     device_class: moisture
     lambda: |-
       // Tune 0.35V after testing with drops of your pure RO water
@@ -466,6 +513,7 @@ binary_sensor:
     id: refill_lockout
     name: "Refill Lockout Fault"
     report: force
+    trigger_on_initial_state: true
     device_class: problem
 
   # Onboard BOOT button: hold 5s to clear a lockout without Home Assistant (local only, not sent

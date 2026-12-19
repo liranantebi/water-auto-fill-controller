@@ -24,5 +24,8 @@ wiring, the relay, or the Zigbee stack (and cannot reproduce a crash inside it).
 
 Tests are in `test_logic.py`. Output of the last replay: `results/latest.txt`.
 
+The 30 s wait after boot is skipped, except in the `wait_*` scenarios in `test_logic.py`. The filter that stops
+failed Zigbee joins from restarting the chip is left out: check it on the device.
+
 Maintenance Mode is tested with a fake Wi-Fi and a 15 s auto-off (15 min in the firmware). Real Wi-Fi,
 wireless updates and rollback are **not** tested here: check those on the device.

@@ -77,8 +77,9 @@ Zigbee cannot carry log text, and ESPHome has no firmware updates over Zigbee. W
 
 ### Boot & Zigbee Sync
 
-* **Boot:** Restores any latched fault, then keeps the valve blocked until all three sensors have delivered a real reading, then acts on those readings. Boot never clears a fault.
+* **Boot:** Restores any latched fault, then keeps the valve blocked until all three sensors have delivered a real reading and another 30 s have passed, then acts on those readings. Each restart also restarts `Max Fill Timeout`, so without this wait a device that keeps restarting could fill without limit. Boot never clears a fault.
 * **Sync:** On joining and every 60 s, current states are re-sent to Home Assistant with `zigbee.report`. Nothing is sent while the device is not joined.
+* **Joining:** A failed join attempt is retried without a restart, up to 10 times and then every 10 min. This needs the join filter in `on_boot` (priority 200): without it, ESPHome reboots after each attempt that fails halfway.
 
 ---
 
@@ -99,6 +100,8 @@ Rules that past bugs taught us:
 * Closing the valve runs `script.stop: max_fill_timer`. Inside that script, closing the valve must be the last step, or the lockout after it never happens.
 * Wi-Fi and the API must keep `reboot_timeout: 0s`. The defaults reboot the device when there is no network.
 * Add new Zigbee entities at the end of their list. Inserting one earlier renumbers the endpoints of the existing ones.
+* Every binary sensor sent over Zigbee needs `trigger_on_initial_state: true`, otherwise Home Assistant never gets its first state after a boot. The two buttons must not have it.
+* After an ESPHome update, check that the join filter still matches `app_signal_handler` in ESPHome's `zigbee_esp32.cpp`. The simulation does not cover it.
 * If the valve pin changes, change it in `safe_mode` too.
 * Never clear `refill_lockout` or `fault_code` anywhere except `Reset Fault Lockout` (both buttons call that same switch).
 

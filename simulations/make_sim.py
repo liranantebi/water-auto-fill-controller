@@ -10,6 +10,12 @@ MAINT="id: maintenance_mode" in s  # firmware 1.3.0 and later
 def cut(s,start,end):
     a=s.index(start); b=s.index(end,a); return s[:a]+s[b:]
 s=s.replace("  name: ro-auto-refill\n",f"  name: {name}\n  includes: [sim.h]\n",1)
+# The Zigbee join filter needs the real radio: leave it out
+if "    - priority: 200\n" in s: s=cut(s,"    # Right after Zigbee has started","    - priority: -100\n")
+# The 30 s wait after boot is skipped, except in scenarios that ask for it (SIM_BOOT_WAIT)
+if "id: sensors_ready" in s:
+    assert s.count("        - delay: 30s\n")==1,"expected exactly one 30 s boot wait in main.yaml"
+    s=s.replace("        - delay: 30s\n","        - delay: !lambda 'return getenv(\"SIM_BOOT_WAIT\") ? 30000 : 0;'\n")
 a=s.index("esp32:\n  variant"); b=s.index("logger:\n"); s=s[:a]+"host:\n\n"+s[b:]
 if "debug:\n" in s: s=s.replace("debug:\n","",1)
 a=s.index("zigbee:\n"); b=s.index("# --- Internal State Variables"); s=s[:a]+s[b:]

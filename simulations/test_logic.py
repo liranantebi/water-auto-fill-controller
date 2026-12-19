@@ -45,9 +45,14 @@ SCENARIOS = {
     "maint_leak": [(16, [(0, DRY), (4, "0 0 0 0 maint"), (7, "0 0 0.6 0 -"), (11, "0 0 0.6 0 unmaint")])],
     "maint_reset": [(12, [(0, LEAK), (4, "0 0 0 0 maint"), (6, "0 0 0 0 reset")])],
     "maint_reboot": [(7, [(0, DRY), (4, "0 0 0 0 maint")]), (6, [(0, DRY)])],
+    "full_then_dry": [(14, [(0, LOW_WET), (6, DRY)])],
+    "wait_dry": [(36, [(0, DRY), (10, "0 0 0 0 valve")])],
+    "wait_restart_loop": [(13, [(0, DRY)])] * 3,
+    "wait_leak": [(36, [(0, DRY), (5, LEAK), (10, DRY), (15, "0 0 0 0 reset")])],
     "joined": [(65, [(0, "0 0 0 1 -")])],
     "not_joined": [(65, [(0, DRY)])],
 }
+BOOT_WAIT = ("wait_dry", "wait_restart_loop", "wait_leak")  # With the real 30 s wait, skipped in the others
 LOGS = {}
 
 
@@ -55,7 +60,7 @@ def setUpModule():
     def play(name, boots):
         LOGS[name] = [
             [(float(m[1]), m[2]) for m in (re.match(r"\s*([\d.]+)s (.*)", x) for x in
-             run(V, steps, dur, "test_" + name, fresh=(i == 0))) if m]
+             run(V, steps, dur, "test_" + name, fresh=(i == 0), boot_wait=name in BOOT_WAIT)) if m]
             for i, (dur, steps) in enumerate(boots)]
     threads = [threading.Thread(target=play, args=x) for x in SCENARIOS.items()]
     [t.start() for t in threads]
@@ -101,6 +106,19 @@ class Network(unittest.TestCase):
         self.assertIn(f"gpio_set_direction(GPIO_NUM_{pin}, GPIO_MODE_OUTPUT)", safe)
 
 
+class FirstState(unittest.TestCase):
+    """Zigbee only gets a binary sensor's first state with this option. The simulation has no Zigbee."""
+
+    def test_first_reading_reaches_home_assistant_but_buttons_do_not_fire_at_boot(self):
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+        with open(os.path.join(root, "main.yaml")) as f:
+            block = re.search(r"^binary_sensor:\n((?:[ #].*\n|\n)+)", f.read(), re.M)[1]
+        sensors = re.split(r"(?m)^  - platform: ", block)[1:]
+        self.assertEqual(len(sensors), 6)
+        for x in sensors:
+            self.assertEqual("trigger_on_initial_state: true" in x, "internal: true" not in x, x)
+
+
 class Logic(unittest.TestCase):
     def at(self, name, t, what, boot=0):
         """Last known value of 'valve' / 'lockout' / 'led_fault' at time t."""
@@ -127,6 +145,24 @@ class Logic(unittest.TestCase):
 
     def test_cooldown_zero_refills(self):
         self.assertTrue(self.opened("no_cooldown", after=10))
+
+    def test_boot_with_full_tank_does_not_start_cooldown(self):
+        self.assertTrue(self.opened("full_then_dry", after=6))
+
+    # --- The valve stays closed for the first 30 s after a boot
+    def test_valve_waits_30s_after_boot(self):
+        first = self.opened("wait_dry")
+        self.assertTrue(first and 30 <= first[0] < 35, f"opened at {first}, expected about 32s")
+
+    def test_restart_loop_never_fills(self):
+        for boot in range(3):
+            self.assertEqual(self.opened("wait_restart_loop", boot=boot), [])
+
+    def test_leak_latches_during_the_wait_and_reset_does_not_skip_it(self):
+        self.assertEqual(self.at("wait_leak", 10, "lockout"), "ON")
+        self.assertEqual(self.at("wait_leak", 16, "lockout"), "off")
+        first = self.opened("wait_leak")
+        self.assertTrue(first and 30 <= first[0] < 35, f"opened at {first}, expected about 32s")
 
     # --- Faults close the valve and stay latched
     def test_high_water_latches_after_water_drops(self):

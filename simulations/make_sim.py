@@ -6,6 +6,7 @@ Usage: make_sim.py <main.yaml> <output.yaml> <node-name>
 """
 import sys,re
 src,dst,name=sys.argv[1:4]; s=open(src).read()
+MAINT="id: maintenance_mode" in s  # firmware 1.3.0 and later
 def cut(s,start,end):
     a=s.index(start); b=s.index(end,a); return s[:a]+s[b:]
 s=s.replace("  name: ro-auto-refill\n",f"  name: {name}\n  includes: [sim.h]\n",1)
@@ -13,6 +14,13 @@ a=s.index("esp32:\n  variant"); b=s.index("logger:\n"); s=s[:a]+"host:\n\n"+s[b:
 if "debug:\n" in s: s=s.replace("debug:\n","",1)
 a=s.index("zigbee:\n"); b=s.index("# --- Internal State Variables"); s=s[:a]+s[b:]
 s=re.sub(r"^    report: \w+\n","",s,flags=re.M)
+# Maintenance Mode: the network blocks were cut together with zigbee above. Fake Wi-Fi and the
+# reset reason, and shorten the 15 min auto-off to 15 s.
+if MAINT:
+    for a,b in [("- wifi.enable:\n",'- logger.log: "wifi=on"\n'),("- wifi.disable:\n",'- logger.log: "wifi=off"\n'),
+                ("(float) esp_reset_reason()","4.0f"),("- delay: 15min\n","- delay: 15s\n")]:
+        assert s.count(a)==1,f"expected exactly one {a!r} in main.yaml"
+        s=s.replace(a,b)
 s=s.replace("id(zb).is_joined()","sim_joined()").replace("- zigbee.report: zb",'- logger.log: "SIM zigbee.report"')
 # outputs
 a=s.index("output:\n  - platform"); b=s.index("# --- Heartbeat",a)
@@ -22,6 +30,8 @@ s=s[:a]+outs+"\n"+s[b:]
 s=re.sub(r"  - platform: gpio\n    id: (tank_\w+)\n(.*?)    pin:\n      number: GPIO\d\n      mode: INPUT\n",r"  - platform: template\n    id: \1\n\2",s,flags=re.S)
 HAS_BUTTON="id: boot_button" in s  # firmware 1.2.0 and later
 s=re.sub(r"(    id: boot_button\n    internal: true\n)    pin:\n(?:      .*\n)+",r"\1",s).replace("  - platform: gpio\n    id: boot_button","  - platform: template\n    id: boot_button")
+if "id: external_reset_button" in s:
+    s=re.sub(r"(    id: external_reset_button\n    internal: true\n)    pin:\n(?:      .*\n)+",r"\1",s).replace("  - platform: gpio\n    id: external_reset_button","  - platform: template\n    id: external_reset_button")
 s=re.sub(r"  - platform: adc\n(.*?)    pin: GPIO0\n    attenuation: 12db\n",r"  - platform: template\n\1    lambda: 'return sim_volt();'\n",s,flags=re.S)
 s=re.sub(r"  - platform: gpio\n    id: ro_valve\n(.*?)    pin: GPIO21\n",r"  - platform: template\n    id: ro_valve\n\1    optimistic: true\n",s,flags=re.S)
 s=s.replace("interval:\n","""interval:
@@ -43,4 +53,11 @@ s=s.replace("interval:\n","""interval:
           if (id(refill_lockout).state!=k) { k=id(refill_lockout).state; ESP_LOGI("SIM","lockout=%s", k?"ON":"off"); }
 """,1)
 if HAS_BUTTON: s=s.replace('          if (sim().cmd!=c) { c=sim().cmd;\n','          if (sim().cmd!=c) { c=sim().cmd; id(boot_button).publish_state(c=="hold");\n',1)
+if "id: external_reset_button" in s: s=s.replace('id(boot_button).publish_state(c=="hold");','id(boot_button).publish_state(c=="hold"); id(external_reset_button).publish_state(c=="exthold");',1)
+if MAINT: s=s.replace('            if (c=="enable")','            if (c=="maint") id(maintenance_mode).turn_on();\n            if (c=="unmaint") id(maintenance_mode).turn_off();\n            if (c=="enable")',1).replace(
+    '          if (id(refill_lockout).state!=k)','''          static float fc=-1,bc=-1,rr=-1,fd=-1;
+          auto show=[](const char *n, float x, float &last) { if (!std::isnan(x) && x!=last) { last=x; ESP_LOGI("SIM","%s=%.1f",n,x); } };
+          show("fault",id(fault_code_sensor).state,fc); show("boots",id(boot_count_sensor).state,bc);
+          show("reset_reason",id(reset_reason_sensor).state,rr); show("filled",id(last_fill_duration).state,fd);
+          if (id(refill_lockout).state!=k)''',1)
 open(dst,"w").write(s)

@@ -5,6 +5,15 @@ Firmware before 1.1.1 does not print a version, so identify it by its `compiled 
 
 Numbering: last digit = fix or no behaviour change, middle = new or changed behaviour, first = major redesign.
 
+## 1.3.0 - not flashed yet
+
+* New switch `Maintenance Mode`: closes the valve, blocks refills and turns Wi-Fi on for live logs and wireless updates.
+  It turns itself off after 15 min and after any reboot. Wi-Fi is never on otherwise.
+* New sensors: `Fault Code`, `Last Reset Reason`, `Boot Count`, `Last Fill Duration`.
+* Optional external reset button on D8 (GPIO19) to GND: hold 5 s to clear a lockout, same as the BOOT button.
+* An update that resets within its first minute is rolled back to the previous firmware.
+* Needs `secrets.yaml` (see `secrets.example.yaml`). Flash this version over USB, then re-pair the device.
+
 ## 1.2.0 - not flashed yet
 
 * Hold the onboard BOOT button for 5 s to clear a lockout without Home Assistant. Ignored when there is no fault.

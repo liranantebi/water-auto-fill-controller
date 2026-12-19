@@ -44,6 +44,7 @@ All negative (`GND`) rails (3.3V, 5V, and 12V) share a **common ground**.
 | **D3** | `GPIO21` | Relay `IN` / MOSFET `Signal (+)` | Active-HIGH valve trigger |
 | **D4** | `GPIO22` | Optional Green/Blue LED | ON while refilling |
 | **D5** | `GPIO23` | Optional Red LED | Solid = High/Leak fault · Blinking = Timeout |
+| **D8** | `GPIO19` | Optional external reset button | Button to `GND`, internal pull-up; hold 5s to clear a lockout |
 
 ---
 
@@ -61,7 +62,16 @@ All negative (`GND`) rails (3.3V, 5V, and 12V) share a **common ground**.
 * **2nd Level — Floor Leak Sensor (`Floor Leak Detected`):** Monitors analog voltage on `GPIO0` (default threshold `> 0.35 V`, tunable for pure RO water). Any leak immediately closes the valve and latches `Refill Lockout Fault` (solid Red LED).
 * **3rd Level — Max Fill Timeout (`Max Fill Timeout`):** Configurable safety timer (default **10 min / 600 s**). If the valve stays open too long, it forces the valve closed and latches lockout (blinking Red LED).
 
-*(All latched faults require manually toggling **Reset Fault Lockout** in Home Assistant, or holding the onboard **BOOT** button for 5 seconds, to resume automatic refilling. A latched fault is saved in flash and survives reboots and power cuts.)*
+*(All latched faults require manually toggling **Reset Fault Lockout** in Home Assistant, or holding the onboard **BOOT** button or the optional external reset button for 5 seconds, to resume automatic refilling. A latched fault is saved in flash and survives reboots and power cuts.)*
+
+### Maintenance Mode (Logs & Wireless Updates)
+
+Zigbee cannot carry log text, and ESPHome has no firmware updates over Zigbee. Wi-Fi is used for both, but only while `Maintenance Mode` is `ON`:
+
+* **ON:** closes the valve, blocks all refills (also manual ones), then starts Wi-Fi. Leak and High sensors still latch faults.
+* **OFF:** by hand, by itself after 15 min, or by any reboot. Wi-Fi stops and refilling continues if needed. Turning it `ON` again restarts the 15 min.
+* **Updates:** an update that resets within its first minute is rolled back to the previous firmware. After 10 such boots in a row the chip pauses 1 min in ESPHome safe mode, with the valve pin held LOW and Wi-Fi off.
+* **Secrets:** `main.yaml` needs `secrets.yaml` (ignored by git); see `secrets.example.yaml`.
 
 ### Boot & Zigbee Sync
 
@@ -74,7 +84,7 @@ All negative (`GND`) rails (3.3V, 5V, and 12V) share a **common ground**.
 
 The control logic has automated tests in `simulations/`. They run the real scripts from `main.yaml` on a computer with faked pins and radio. See `simulations/README.md`.
 
-1. **After every change to `main.yaml`**, run `cd simulations && ESPHOME=/path/to/esphome ./run.sh` (about 2 minutes, needs ESPHome; use the version that Home Assistant builds with, currently 2026.12.1). All tests must pass. Also run `esphome compile main.yaml`, because the simulation does not cover pins or Zigbee.
+1. **After every change to `main.yaml`**, run `cd simulations && ESPHOME=/path/to/esphome ./run.sh` (about 2 minutes, needs ESPHome; use the version that Home Assistant builds with, currently 2026.12.1). All tests must pass. Also run `esphome compile main.yaml` (needs `secrets.yaml`), because the simulation does not cover pins, Zigbee or Wi-Fi.
 2. **When behaviour changes, update `simulations/test_logic.py` in the same change:** add or adjust a test for it. For a bug fix, add a test that fails without the fix. Never loosen a safety test just to make it pass.
 3. **When the structure of `main.yaml` changes** (pins, platforms, entity IDs, section comments), update `simulations/make_sim.py`. It rewrites `main.yaml` by matching text, so renames can break it.
 4. **Raise the firmware version** (`project: version:` in `main.yaml`) for every change that will be flashed, and describe it at the top of `CHANGELOG.md`. Always name the version when discussing a log or a bug.
@@ -84,7 +94,10 @@ Rules that past bugs taught us:
 
 * Never call `publish_state()` or `invalidate_state()` on a sensor to refresh Home Assistant. The tank sensors only publish when their pin changes, so a forced value hides the real one. Use `zigbee.report`.
 * Closing the valve runs `script.stop: max_fill_timer`. Inside that script, closing the valve must be the last step, or the lockout after it never happens.
-* Never clear `refill_lockout` or `fault_code` anywhere except `Reset Fault Lockout` (the BOOT button calls that same switch).
+* Wi-Fi and the API must keep `reboot_timeout: 0s`. The defaults reboot the device when there is no network.
+* Add new Zigbee entities at the end of their list. Inserting one earlier renumbers the endpoints of the existing ones.
+* If the valve pin changes, change it in `safe_mode` too.
+* Never clear `refill_lockout` or `fault_code` anywhere except `Reset Fault Lockout` (both buttons call that same switch).
 
 ---
 
@@ -96,6 +109,7 @@ Rules that past bugs taught us:
 * **`Max Fill Timeout`:** Configurable safety cutoff (`30–1800 s`, saved in flash).
 * **`Refill Cooldown`:** Configurable post-fill wait timer (`0–720 min`, saved in flash; set to `0` to disable for testing).
 * **`Reset Fault Lockout`:** Momentary switch to clear a latched High-water, Leak, or Timeout fault.
+* **`Maintenance Mode`:** Closes the valve, blocks refills and turns Wi-Fi on for logs and wireless updates. Turns itself off after 15 min.
 * **`RO Solenoid Valve`:** Manual valve switch for bench testing and debugging (still protected by local safety guards).
 
 ### Sensors
@@ -103,6 +117,10 @@ Rules that past bugs taught us:
 * **`Tank Low Water`** / **`Tank High Water`**
 * **`Floor Leak Detected`** & **`Leak Sensor Voltage`** (raw ADC voltage for RO water calibration)
 * **`Refill Lockout Fault`**
+* **`Fault Code`**: 0 none · 1 high water · 2 floor leak · 3 fill timeout
+* **`Last Reset Reason`**: 1 power on · 3 software (update) · 4 crash · 5/6/7 watchdog · 9 brownout · 11 USB
+* **`Boot Count`**: boots since the flash was last erased; a fast rise means a reboot loop
+* **`Last Fill Duration`**: seconds the valve was open last time; use it to set `Max Fill Timeout`
 * **`RO Refill Uptime`** (60-second Zigbee keep-alive heartbeat)
 
 ---

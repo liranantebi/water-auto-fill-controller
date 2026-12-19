@@ -31,11 +31,20 @@ SCENARIOS = {
     "button_short": [(14, [(0, LEAK), (4, DRY), (5, "0 0 0 0 hold"), (9, DRY)])],
     "button_still_wet": [(14, [(0, LEAK), (4, "0 0 0.6 0 hold")])],
     "button_no_fault": [(22, [(0, DRY), (5, LOW_WET), (9, DRY), (13, "0 0 0 0 hold")])],
+    "ext_hold": [(14, [(0, LEAK), (4, DRY), (5, "0 0 0 0 exthold"), (12, DRY)])],
+    "ext_short": [(14, [(0, LEAK), (4, DRY), (5, "0 0 0 0 exthold"), (9, DRY)])],
+    "ext_stuck": [(5, [(0, LEAK)]), (14, [(0, "0 0 0 0 exthold")])],
     "manual_at_boot": [(1, [(0, "0 0 0 0 valve")])],
     "manual_in_fault": [(10, [(0, LEAK), (5, "0 0 0.6 0 valve")])],
     "emergency_stop": [(14, [(0, DRY), (5, "0 0 0 0 disable")]), (12, [(0, DRY), (8, "0 0 0 0 enable")])],
     "high_before_boot_sync": [(16, [(0, "0 0 0 1 -"), (7.5, "0 1 0 1 -")])],
     "high_before_60s_sync": [(70, [(0, "0 0 0 1 -"), (59.5, "0 1 0 1 -")])],
+    "maint_midfill": [(16, [(0, DRY), (5, "0 0 0 0 maint"), (8, "0 0 0 0 valve"), (12, "0 0 0 0 unmaint")])],
+    "maint_timeout": [(26, [(0, DRY), (5, "0 0 0 0 maint")])],
+    "maint_restart": [(28, [(0, DRY), (4, "0 0 0 0 maint"), (12, "0 0 0 0 -"), (13, "0 0 0 0 maint")])],
+    "maint_leak": [(16, [(0, DRY), (4, "0 0 0 0 maint"), (7, "0 0 0.6 0 -"), (11, "0 0 0.6 0 unmaint")])],
+    "maint_reset": [(12, [(0, LEAK), (4, "0 0 0 0 maint"), (6, "0 0 0 0 reset")])],
+    "maint_reboot": [(7, [(0, DRY), (4, "0 0 0 0 maint")]), (6, [(0, DRY)])],
     "joined": [(65, [(0, "0 0 0 1 -")])],
     "not_joined": [(65, [(0, DRY)])],
 }
@@ -62,6 +71,34 @@ class Version(unittest.TestCase):
             newest = re.search(r"^## (\S+)", f.read(), re.M)[1]
         self.assertEqual(version, newest, "add the new version at the top of CHANGELOG.md")
         self.assertLessEqual(len(version), 15, "Zigbee cuts the version at 15 characters")
+
+
+class Network(unittest.TestCase):
+    """The simulation has no Wi-Fi, so check the settings in main.yaml that keep it harmless."""
+
+    @classmethod
+    def setUpClass(cls):
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+        with open(os.path.join(root, "main.yaml")) as f:
+            cls.yaml = f.read()
+
+    def block(self, name):
+        return re.search(rf"^{name}:\n((?:[ #].*\n|\n)+)", self.yaml, re.M)[1]
+
+    def test_wifi_is_off_at_boot_and_only_maintenance_turns_it_on(self):
+        self.assertRegex(self.block("wifi"), r"(?m)^  enable_on_boot: false")
+        self.assertEqual(self.yaml.count("wifi.enable"), 1)
+        self.assertIn("wifi.enable", self.yaml[self.yaml.index("id: maintenance_mode\n    name"):])
+
+    def test_missing_network_never_reboots_the_controller(self):
+        for name in ("wifi", "api"):
+            self.assertRegex(self.block(name), r"(?m)^  reboot_timeout: 0s", name)
+
+    def test_safe_mode_holds_the_valve_pin_low(self):
+        pin = re.search(r'name: "RO Solenoid Valve"\n.*\n    pin: GPIO(\d+)', self.yaml)[1]
+        safe = self.block("safe_mode")
+        self.assertIn(f"gpio_set_level(GPIO_NUM_{pin}, 0)", safe)
+        self.assertIn(f"gpio_set_direction(GPIO_NUM_{pin}, GPIO_MODE_OUTPUT)", safe)
 
 
 class Logic(unittest.TestCase):
@@ -146,6 +183,20 @@ class Logic(unittest.TestCase):
     def test_button_without_fault_does_not_skip_cooldown(self):
         self.assertEqual(self.opened("button_no_fault", after=8), [])
 
+    # --- Optional external reset button
+    def test_external_button_hold_clears_fault(self):
+        self.assertEqual(self.at("ext_hold", 9.5, "lockout"), "ON", "cleared too early")
+        first = self.opened("ext_hold")
+        self.assertTrue(first and 10 <= first[0] < 11, f"opened at {first}, expected about 10s")
+
+    def test_external_button_short_press_ignored(self):
+        self.assertEqual(self.opened("ext_short"), [])
+        self.assertEqual(self.at("ext_short", 14, "lockout"), "ON")
+
+    def test_shorted_external_button_does_not_clear_fault_at_boot(self):
+        self.assertEqual(self.opened("ext_stuck", boot=1), [])
+        self.assertEqual(self.at("ext_stuck", 14, "lockout", 1), "ON")
+
     # --- Manual valve and emergency stop
     def test_manual_valve_blocked_until_boot_check(self):
         self.assertEqual(self.opened("manual_at_boot"), [])
@@ -158,6 +209,61 @@ class Logic(unittest.TestCase):
         self.assertEqual(self.opened("emergency_stop", after=5), [])
         first = self.opened("emergency_stop", boot=1)
         self.assertTrue(first and 8 <= first[0] < 9, f"opened at {first}, enabled at 8s")
+
+    # --- Maintenance Mode (auto-off is 15 s here, 15 min in the firmware)
+    def test_maintenance_closes_valve_and_blocks_it(self):
+        self.assertEqual(self.at("maint_midfill", 4.9, "valve"), "OPEN")
+        self.assertEqual(self.at("maint_midfill", 5.5, "valve"), "closed")
+        self.assertEqual(self.at("maint_midfill", 5.5, "wifi"), "on")
+        first = self.opened("maint_midfill", after=5.5)
+        self.assertTrue(first and 12 <= first[0] < 13, f"opened at {first}, maintenance ended at 12s")
+        self.assertEqual(self.at("maint_midfill", 13, "wifi"), "off")
+
+    def test_maintenance_turns_itself_off(self):
+        first = self.opened("maint_timeout", after=5.5)
+        self.assertTrue(first and 19.5 <= first[0] < 21.5, f"opened at {first}, expected about 20s")
+        self.assertEqual(self.at("maint_timeout", 26, "wifi"), "off")
+
+    def test_maintenance_on_again_restarts_the_timer(self):
+        self.assertEqual(self.opened("maint_restart", after=4.5), [])
+        self.assertEqual(self.at("maint_restart", 27, "wifi"), "on")
+
+    def test_auto_refill_does_not_even_try_in_maintenance(self):
+        tries = [m for _, m in LOGS["maint_timeout"][0] if "Blocked valve open" in m]
+        self.assertEqual(tries, [], "each blocked try makes the real relay click")
+
+    def test_leak_still_latches_in_maintenance(self):
+        self.assertEqual(self.at("maint_leak", 10, "lockout"), "ON")
+        self.assertEqual(self.opened("maint_leak", after=4.5), [])
+
+    def test_reset_does_not_open_valve_in_maintenance(self):
+        self.assertEqual(self.at("maint_reset", 12, "lockout"), "off")
+        self.assertEqual(self.opened("maint_reset"), [])
+
+    def test_reboot_ends_maintenance(self):
+        self.assertEqual([m for _, m in LOGS["maint_reboot"][1] if m.startswith("wifi=")], [])
+        self.assertTrue(self.opened("maint_reboot", boot=1))
+
+    # --- Diagnostic sensors
+    def test_fault_code_sensor_follows_fault(self):
+        self.assertEqual(self.at("dry_boot", 5, "fault"), "0.0")
+        self.assertEqual(self.at("high_fault", 14, "fault"), "1.0")
+        self.assertEqual(self.at("leak_midfill", 14, "fault"), "2.0")
+        self.assertEqual(self.at("timeout", 45, "fault"), "3.0")
+        self.assertEqual(self.at("timeout", 10, "fault", 1), "3.0")
+        self.assertEqual(self.at("reset_clears", 12, "fault", 1), "0.0")
+
+    def test_boot_count_and_reset_reason(self):
+        self.assertEqual([self.at("reset_clears", 5, "boots", b) for b in range(3)], ["1.0", "2.0", "3.0"])
+        self.assertEqual(self.at("reset_clears", 5, "reset_reason"), "4.0")
+
+    def test_last_fill_duration(self):
+        start = self.opened("normal_fill")[0]
+        closed = next(ts for ts, m in LOGS["normal_fill"][0] if m == "valve=closed" and ts > start)
+        self.assertAlmostEqual(float(self.at("normal_fill", 24, "filled")), closed - start, delta=0.5)
+        self.assertAlmostEqual(float(self.at("timeout", 45, "filled")), 30, delta=0.5)
+        blocked = [m for _, m in LOGS["manual_in_fault"][0] if m.startswith("filled=")]
+        self.assertEqual(blocked, [], "a blocked open is not a fill")
 
     # --- Sync with Home Assistant
     def test_sync_never_hides_high_water(self):

@@ -6,7 +6,7 @@ Firmware before 1.1.1 does not print a version, so identify it by its `compiled 
 
 Numbering: last digit = fix or no behaviour change, middle = new or changed behaviour, first = major redesign.
 
-## 1.3.2 - not flashed yet
+## 1.3.2 - flashed 2026-12-19
 
 * Renamed, because the controller is not limited to RO water. Same control logic as 1.3.1.
 * Device `ro-auto-refill` is now `water-auto-fill`, `RO Solenoid Valve` is now `Solenoid Valve` and
@@ -15,6 +15,7 @@ Numbering: last digit = fix or no behaviour change, middle = new or changed beha
   automations and dashboards that use the old names.
 * The running 1.3.1 still answers to its old network name, so the first wireless update needs
   `esphome run main.yaml --device ro-auto-refill.local`.
+* Confirmed on the device: flashing over USB and updating over Wi-Fi both work.
 
 ## 1.3.1 - flashed 2026-12-18
 

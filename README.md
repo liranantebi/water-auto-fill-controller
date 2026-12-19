@@ -141,3 +141,7 @@ They do not cover wiring, the relay, Zigbee or Wi-Fi. See [simulations/README.md
 This is a personal hobby project, shared as is, without any warranty. It is not a certified or professionally tested product, and its safety features can fail.
 
 If you build, install or use it, you do so entirely on your own responsibility. The author is not liable for any damage, loss or injury, including water damage, electrical damage or damage to your appliances. Check every connection yourself, follow your local plumbing and electrical rules, and ask a professional if you are unsure.
+
+## License
+
+[MIT](LICENSE), except the files in `resource/`, which belong to their manufacturers.

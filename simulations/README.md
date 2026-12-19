@@ -22,7 +22,7 @@ wiring, the relay, or the Zigbee stack (and cannot reproduce a crash inside it).
 | G | Fill timeout | **Closes, but never locks out** | Locks out, also after a reboot |
 | H | Emergency stop | not run | Valve closes |
 
-Tests are in `test_logic.py`. Output of the last replay: `results/latest.txt`.
+Tests are in `test_logic.py`. `./run.sh replay` also saves its output to `results/latest.txt` (ignored by git).
 
 The 30 s wait after boot is skipped, except in the `wait_*` scenarios in `test_logic.py`. The filter that stops
 failed Zigbee joins from restarting the chip is left out: check it on the device.

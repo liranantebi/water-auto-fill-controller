@@ -143,7 +143,7 @@
 (property "Value" "Solenoid_Valve_12V" (at 0 2.54 0) (effects (font (size 1.27 1.27))))
 (property "Footprint" "" (at 0 2.54 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (property "Datasheet" "" (at 0 2.54 0) (effects (font (size 1.27 1.27)) (hide yes)))
-(property "Description" "12 V normally closed 1/4 in RO solenoid valve" (at 0 2.54 0) (effects (font (size 1.27 1.27)) (hide yes)))
+(property "Description" "12 V normally closed 1/4 in water solenoid valve" (at 0 2.54 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (symbol "Solenoid_Valve_12V_0_1" (rectangle (start 0 0) (end 25.4 -22.86) (stroke (width 0.254) (type default)) (fill (type background))))
 (symbol "Solenoid_Valve_12V_1_1"
 (pin passive line (at -2.54 -5.08 0) (length 2.54) (name "V+" (effects (font (size 1.27 1.27)))) (number "+" (effects (font (size 1.0 1.0)))))

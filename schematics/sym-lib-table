@@ -1,4 +1,4 @@
 (sym_lib_table
   (version 7)
-  (lib (name "ro-auto-refill")(type "KiCad")(uri "${KIPRJMOD}/ro-auto-refill.kicad_sym")(options "")(descr "Modules used in this project"))
+  (lib (name "water-auto-fill-controller")(type "KiCad")(uri "${KIPRJMOD}/water-auto-fill-controller.kicad_sym")(options "")(descr "Modules used in this project"))
 )

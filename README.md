@@ -1,6 +1,6 @@
-# RO Auto-Refill Controller
+# Water Auto-Fill Controller
 
-Keeps a humidifier topped up with reverse osmosis (RO) water, without opening or modifying the humidifier.
+Keeps a humidifier topped up with water automatically, without opening or modifying it. It works with normal tap water or with filtered water, such as reverse osmosis (RO).
 
 A Seeed Studio XIAO ESP32-C6 running [ESPHome](https://esphome.io) reads two level sensors through the plastic tank wall, opens a 12 V valve when the tank is low, and closes it when the tank is full. It connects to Home Assistant over Zigbee, but all control and safety logic runs on the board, so it keeps working if Home Assistant or the network is down.
 
@@ -34,16 +34,16 @@ A lockout is saved in flash and survives restarts and power cuts. To clear it, u
 | Adafruit 757 level shifter | Converts the 5 V sensor signals to 3.3 V |
 | Analog water sensor | Floor leak detection |
 | 5 V relay module, high-level trigger (Songle SRD-05VDC-SL-C) | Switches the valve |
-| 12 V normally closed 1/4" RO solenoid valve | Controls the water |
+| 12 V normally closed solenoid valve, 1/4" tube | Controls the water. Use one rated for drinking water and for your water pressure |
 | 1N4007 diode | Absorbs the voltage spike from the valve |
 | 12 V DC supply, 2 A fuse, 12 V to 5 V buck converter | Power |
 | Optional: green and red LEDs with 220 Ω resistors, push button | Status lights and external reset |
 
 ## Wiring
 
-[![Wiring schematic](schematics/ro-auto-refill.svg)](schematics/ro-auto-refill.pdf)
+[![Wiring schematic](schematics/water-auto-fill-controller.svg)](schematics/water-auto-fill-controller.pdf)
 
-Open the [printable PDF](schematics/ro-auto-refill.pdf) or the [KiCad source](schematics/ro-auto-refill.kicad_sch).
+Open the [printable PDF](schematics/water-auto-fill-controller.pdf) or the [KiCad source](schematics/water-auto-fill-controller.kicad_sch).
 
 | XIAO pin | GPIO | Connects to |
 | :--- | :--- | :--- |
@@ -81,12 +81,12 @@ You need ESPHome (tested with 2026.12.1) and a Zigbee network in Home Assistant.
 
 4. Put your Zigbee network in pairing mode. The board joins by itself.
 
-Wi-Fi is off in normal use. It turns on only in Maintenance Mode, for logs and wireless updates.
+The firmware still uses its original names, so the device appears as `RO Auto Refill`. This does not limit it to RO water.
 
 ## Before you connect water
 
 1. **Test dry.** Check that the low sensor starts and stops the valve, the high sensor causes a lockout, and turning off `Auto Refill Enabled` stops a fill.
-2. **Calibrate the leak sensor.** RO water conducts poorly. Put a few drops of your own water on the sensor, watch `Leak Sensor Voltage`, and change the `0.35` V threshold in `main.yaml` if needed.
+2. **Calibrate the leak sensor.** Put a few drops of the water you will use on the sensor, watch `Leak Sensor Voltage`, and change the `0.35` V threshold in `main.yaml` if needed. This matters most with RO water, which conducts far less than tap water and gives a weaker signal.
 3. **Test over a sink.** Time a full refill, then set `Max Fill Timeout` to about 1.5 times that.
 
 ## Home Assistant entities
@@ -99,7 +99,7 @@ Wi-Fi is off in normal use. It turns on only in Maintenance Mode, for logs and w
 | `Max Fill Timeout` | Longest allowed fill, 30–1800 s |
 | `Refill Cooldown` | Pause after a fill, 0–720 min |
 | `Reset Fault Lockout` | Clears a lockout |
-| `Maintenance Mode` | Closes the valve, blocks refills and turns Wi-Fi on for up to 15 min |
+| `Maintenance Mode` | Pauses refilling and turns Wi-Fi on. See [Maintenance Mode](#maintenance-mode) |
 | `RO Solenoid Valve` | Manual valve control, for testing |
 
 **Sensors**
@@ -114,6 +114,31 @@ Wi-Fi is off in normal use. It turns on only in Maintenance Mode, for logs and w
 | `Last Reset Reason`, `Boot Count`, `RO Refill Uptime` | Diagnostics |
 
 The red LED is solid after a high water or leak fault, and blinks after a fill timeout.
+
+## Maintenance Mode
+
+In normal use the board talks only over Zigbee and its Wi-Fi is off. Zigbee can't carry logs or firmware updates for this board, so Maintenance Mode turns Wi-Fi on for a short time when you need them.
+
+**When you turn it on**
+
+* The valve closes, and nothing can open it, not even the manual switch.
+* Wi-Fi starts and connects to the network in your `secrets.yaml`.
+* The high water and leak sensors keep working and can still cause a lockout.
+
+**What you can do while it is on**
+
+```sh
+esphome logs main.yaml   # watch live logs
+esphome run main.yaml    # build and install an update over Wi-Fi
+```
+
+**When it ends**
+
+* It turns off when you switch it off, after 15 minutes, or when the board restarts. An update in progress is not cut off by the 15 minutes.
+* Wi-Fi then stops, and refilling continues if the tank needs water.
+* To get another 15 minutes, turn it on again.
+
+If a new firmware version restarts within its first minute, the board goes back to the previous version.
 
 ## Tests
 

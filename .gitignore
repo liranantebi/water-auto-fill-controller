@@ -20,3 +20,6 @@ fp-info-cache
 
 # Manufacturer documents, not ours to redistribute
 resource/
+
+# Saved simulation output
+simulations/results/
